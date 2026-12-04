@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { validateConfig } from '../../../web/js/lib/config-schema.js';
 import { parseConfigText, lineForPath } from '../../../collector/lib/config.js';
 

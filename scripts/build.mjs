@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { resolve, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { parseLog, toPublicEntries, groupByIsoWeek, weekTitle, categoriesOf, mdInlineToHtml, slug } from './lib/log-parser.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');

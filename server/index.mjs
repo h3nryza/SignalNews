@@ -10,7 +10,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dns from 'node:dns/promises';
 import { isIP } from 'node:net';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { mergeState, emptyState } from '../web/js/lib/state.js';
 import { validateConfig } from '../web/js/lib/config-schema.js';
 

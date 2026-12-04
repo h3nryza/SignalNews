@@ -1,6 +1,6 @@
 // Load feeds.yaml, map validation errors to line numbers, normalise.
 import { promises as fs } from 'node:fs';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { validateConfig } from '../../web/js/lib/config-schema.js';
 
 const indentOf = (l) => l.match(/^ */)[0].length;
