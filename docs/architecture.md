@@ -1,6 +1,6 @@
-# SignalDesk architecture and contracts
+# SignalNews architecture and contracts
 
-SignalDesk is a read-only news, video and podcast reader. Subscriptions live in one
+SignalNews is a read-only news, video and podcast reader. Subscriptions live in one
 YAML file (`feeds.yaml`). A collector runs once a day, writes static JSON, and a
 static web app reads that JSON. The same code runs on GitHub Pages or in a container.
 
@@ -40,20 +40,20 @@ docs/                          tasks.md, log.md, architecture.md, newsletter/
 ```
 
 **Relative URLs everywhere in `web/`.** GitHub Pages serves the site under
-`/Claude_SignalDesk/`; the container serves it under `/`. Never write `href="/..."`.
+`/SignalNews/`; the container serves it under `/`. Never write `href="/..."`.
 
 ## 2. `feeds.yaml` schema
 
 ```yaml
 settings:
-  title: SignalDesk                 # shown in the app header
+  title: SignalNews                 # shown in the app header
   retention_days: 30                # 30 or 90 (any 1..365 accepted, warned if not 30/90)
   collect_time: "04:00"             # UTC, container scheduler (GitHub cron lives in the workflow)
   max_items_per_source: 40
   transcripts: true                 # try YouTube transcripts (best effort)
   full_text: false                  # fetch article pages for full text (slow; per-source override)
-  site_url: https://h3nryza.github.io/Claude_SignalDesk/
-  repo: h3nryza/Claude_SignalDesk   # used by builder "Open in GitHub" and sync hints
+  site_url: https://h3nryza.github.io/SignalNews/
+  repo: h3nryza/SignalNews   # used by builder "Open in GitHub" and sync hints
 
 rules:                              # applied at collect time, in order
   - name: AI                         # free label
@@ -136,7 +136,7 @@ data/
 {
   "version": 1,
   "generatedAt": "2026-12-04T04:00:12Z",
-  "title": "SignalDesk",
+  "title": "SignalNews",
   "retentionDays": 30,
   "siteUrl": "https://…",
   "repo": "owner/name",

@@ -2,11 +2,13 @@
 // news.json is built from docs/log.md by scripts/build.mjs and holds public fields only.
 // Routes: #updates, #updates/<category>, #<entry-id>, #digest, #digest/<YYYY-Www>.
 
+import { mountThemeToggle } from './theme.js';
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const main = $('#main');
 const cats = $('#cats');
 const state = { news: null, category: null };
-const PAGE_TITLE = 'What’s new · SignalDesk';
+const PAGE_TITLE = 'What’s new · SignalNews';
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -85,7 +87,7 @@ function renderUpdates(targetId = null) {
   main.replaceChildren(el('h2', { class: 'visually-hidden' }, 'Updates'));
   if (!all.length) {
     main.append(el('div', { class: 'empty' }, el('h2', {}, 'No updates yet'),
-      el('p', {}, 'Release notes appear here as SignalDesk changes. Subscribe via RSS to hear about the first one.')));
+      el('p', {}, 'Release notes appear here as SignalNews changes. Subscribe via RSS to hear about the first one.')));
     return;
   }
   if (!shown.length) {
@@ -148,7 +150,7 @@ function renderDigest(key) {
       el('p', {}, el('a', { class: 'btn', href: '#digest' }, 'See all weekly digests'))));
     return;
   }
-  document.title = `${weekName(w)} · SignalDesk`;
+  document.title = `${weekName(w)} · SignalNews`;
   const items = w.entryIds.map((id) => entries.find((e) => e.id === id)).filter(Boolean);
   const i = weeks.indexOf(w);
   const newer = weeks[i - 1];
@@ -212,7 +214,7 @@ async function init() {
     state.news.entries ||= [];
   } catch {
     main.replaceChildren(el('div', { class: 'empty' }, el('h2', {}, 'Updates couldn’t be loaded'),
-      el('p', {}, 'Check your connection and try again. Running SignalDesk locally? Build the site first with npm run build.'),
+      el('p', {}, 'Check your connection and try again. Running SignalNews locally? Build the site first with npm run build.'),
       el('p', {}, el('button', { class: 'btn', type: 'button', id: 'retry' }, 'Try again'))));
     $('#retry').addEventListener('click', () => location.reload());
     return;
@@ -220,4 +222,5 @@ async function init() {
   route();
   window.addEventListener('hashchange', () => route(true));
 }
+mountThemeToggle();
 init();

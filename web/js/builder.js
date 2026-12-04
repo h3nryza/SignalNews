@@ -1,4 +1,4 @@
-// SignalDesk builder: visual editor that produces feeds.yaml.
+// SignalNews builder: visual editor that produces feeds.yaml.
 // State lives in one model object (see lib/yaml-model.js); every edit goes through
 // ctx.commit (structural, re-renders) or ctx.touch + ctx.changed (field edits).
 
@@ -10,6 +10,7 @@ import { createOutput } from './builder-output.js';
 import { openStart, importText, readFile, looksLikeTakeout } from './builder-start.js';
 import { loadCollection } from './builder-assess.js';
 import { promptSheet } from './builder-dom.js';
+import { mountThemeToggle } from './theme.js';
 
 const DRAFT_KEY = 'signaldesk:builder:draft:v1';
 
@@ -203,7 +204,7 @@ function refresh() {
 }
 
 let dirty = false;
-function updateDirty() { dirty = ctx.diff.count > 0 && yamlText !== exportedYaml; document.title = `${dirty ? '* ' : ''}Builder - SignalDesk`; }
+function updateDirty() { dirty = ctx.diff.count > 0 && yamlText !== exportedYaml; document.title = `${dirty ? '* ' : ''}Builder - SignalNews`; }
 window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 let draftLocked = true;
@@ -260,6 +261,7 @@ async function fetchText(url, ms = 4000) {
 }
 
 async function boot() {
+  mountThemeToggle();
   renderTabs(); renderPanel(); refresh();
   // container mode?
   let container = false;

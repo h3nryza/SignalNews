@@ -7,7 +7,7 @@
 import { detectSource, SOURCE_TYPES, slugify } from './source-detect.js';
 
 export const DEFAULT_SETTINGS = {
-  title: 'SignalDesk',
+  title: 'SignalNews',
   retention_days: 30,
   collect_time: '04:00',
   max_items_per_source: 40,
@@ -63,7 +63,7 @@ function validateSettings(raw, errors, warnings) {
     return s;
   }
   for (const k of Object.keys(raw)) {
-    if (!(k in DEFAULT_SETTINGS)) warnings.push({ path: `settings.${k}`, message: `unknown setting "${k}" (ignored)` });
+    if (!(k in DEFAULT_SETTINGS) && k !== 'gtm_id') warnings.push({ path: `settings.${k}`, message: `unknown setting "${k}" (ignored)` });
   }
   if (raw.title != null) { if (isStr(raw.title)) s.title = raw.title.trim(); else errors.push({ path: 'settings.title', message: 'title must be text' }); }
   if (raw.retention_days != null) {
@@ -91,6 +91,10 @@ function validateSettings(raw, errors, warnings) {
   }
   for (const k of ['site_url', 'repo']) {
     if (raw[k] != null) { if (typeof raw[k] === 'string') s[k] = raw[k].trim(); else errors.push({ path: `settings.${k}`, message: `${k} must be text` }); }
+  }
+  if (raw.gtm_id != null && raw.gtm_id !== '') {
+    if (typeof raw.gtm_id === 'string' && /^(GTM|G)-[A-Z0-9]{4,}$/.test(raw.gtm_id.trim())) s.gtm_id = raw.gtm_id.trim();
+    else errors.push({ path: 'settings.gtm_id', message: 'gtm_id must look like GTM-XXXXXXX (Tag Manager) or G-XXXXXXXXXX (Google Analytics 4)' });
   }
   return s;
 }

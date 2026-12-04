@@ -53,7 +53,7 @@ export function buildNews(logMd, tasksMd = '', now = new Date()) {
   };
 }
 
-export function renderRss(news, { siteUrl, title = 'SignalDesk: what’s new' }) {
+export function renderRss(news, { siteUrl, title = 'SignalNews: what’s new' }) {
   const base = siteUrl.replace(/\/?$/, '/');
   const items = news.entries.map((e) => {
     const pub = e.date ? new Date(`${e.date}T12:00:00Z`).toUTCString() : '';
@@ -71,7 +71,7 @@ export function renderRss(news, { siteUrl, title = 'SignalDesk: what’s new' })
   <channel>
     <title>${xml(title)}</title>
     <link>${xml(`${base}news.html`)}</link>
-    <description>Product updates and release notes for SignalDesk.</description>
+    <description>Product updates and release notes for SignalNews.</description>
     <language>en</language>
     <lastBuildDate>${new Date(news.generatedAt).toUTCString()}</lastBuildDate>
     <atom:link href="${xml(`${base}news.xml`)}" rel="self" type="application/rss+xml"/>
@@ -86,7 +86,7 @@ function emptyIndex(settings, now) {
     version: 1,
     generatedAt: now.toISOString(),
     pending: true,
-    title: settings.title || 'SignalDesk',
+    title: settings.title || 'SignalNews',
     retentionDays: settings.retention_days || 30,
     siteUrl: settings.site_url || '',
     repo: settings.repo || '',
@@ -117,6 +117,32 @@ export function stampServiceWorker(src, commit, now) {
   return { src: src.replace(re, `$1'${version}'`), version };
 }
 
+const ANALYTICS_ID_RE = /^(GTM|G)-[A-Z0-9]{4,}$/;
+
+/** The <meta> that web/js/analytics.js reads, or '' when there is no valid id or host. */
+export function analyticsMeta(gtmId, siteUrl) {
+  let host = '';
+  try { host = new URL(siteUrl).hostname.toLowerCase(); } catch { /* no usable site_url */ }
+  if (!ANALYTICS_ID_RE.test(String(gtmId ?? '')) || !host) return '';
+  const content = JSON.stringify({ id: gtmId, host }).replace(/'/g, '&#39;');
+  return `<meta name="signalnews-analytics" content='${content}'>`;
+}
+
+/** Put the analytics meta at the end of <head> (idempotent). */
+export function injectAnalyticsMeta(htmlText, meta) {
+  if (!meta || htmlText.includes('name="signalnews-analytics"')) return htmlText;
+  return htmlText.replace(/<\/head>/i, `  ${meta}\n</head>`);
+}
+
+function htmlFiles(dir) {
+  const out = [];
+  for (const f of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, f.name);
+    if (f.isDirectory()) { if (f.name !== 'data') out.push(...htmlFiles(p)); } else if (f.name.endsWith('.html')) out.push(p);
+  }
+  return out;
+}
+
 export function build({ data = 'data', out = 'dist', root = ROOT, env = process.env, now = new Date(), quiet = false } = {}) {
   const log = quiet ? () => {} : (m) => console.log(m);
   const dataDir = resolve(root, data);
@@ -145,14 +171,14 @@ export function build({ data = 'data', out = 'dist', root = ROOT, env = process.
   }
 
   // site url
-  let siteUrl = settings.site_url || 'https://h3nryza.github.io/Claude_SignalDesk/';
+  let siteUrl = settings.site_url || 'https://h3nryza.github.io/SignalNews/';
   if (env.CUSTOM_DOMAIN) siteUrl = `https://${env.CUSTOM_DOMAIN.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/`;
 
   // news
   const logPath = join(root, 'docs/log.md');
   const news = buildNews(existsSync(logPath) ? readFileSync(logPath, 'utf8') : '', '', now);
   writeFileSync(join(outDir, 'news.json'), JSON.stringify(news));
-  writeFileSync(join(outDir, 'news.xml'), renderRss(news, { siteUrl, title: `${settings.title || 'SignalDesk'}: what’s new` }));
+  writeFileSync(join(outDir, 'news.xml'), renderRss(news, { siteUrl, title: `${settings.title || 'SignalNews'}: what’s new` }));
 
   const commit = gitCommit(root, env);
   const swPath = join(outDir, 'sw.js');
@@ -165,13 +191,15 @@ export function build({ data = 'data', out = 'dist', root = ROOT, env = process.
   writeFileSync(join(outDir, 'version.json'), JSON.stringify({ commit, builtAt: now.toISOString(), sw: swVersion }) + '\n');
   writeFileSync(join(outDir, '.nojekyll'), '');
   if (env.CUSTOM_DOMAIN) writeFileSync(join(outDir, 'CNAME'), env.CUSTOM_DOMAIN.replace(/^https?:\/\//, '').replace(/\/+$/, '') + '\n');
+  const aMeta = analyticsMeta(settings.gtm_id, siteUrl);
+  if (aMeta) for (const f of htmlFiles(outDir)) writeFileSync(f, injectAnalyticsMeta(readFileSync(f, 'utf8'), aMeta));
   if (existsSync(join(outDir, 'index.html'))) cpSync(join(outDir, 'index.html'), join(outDir, '404.html'));
 
   const summary = {
     out: outDir, files: countFiles(outDir), data: hasData ? 'copied' : 'empty (first collection pending)',
     news: news.entries.length, weeks: news.weeks.length, commit: commit.slice(0, 7), customDomain: env.CUSTOM_DOMAIN || null,
   };
-  log(`SignalDesk build -> ${relative(process.cwd(), outDir) || '.'}`);
+  log(`SignalNews build -> ${relative(process.cwd(), outDir) || '.'}`);
   log(`  files: ${summary.files}  data: ${summary.data}`);
   log(`  news: ${summary.news} entries, ${summary.weeks} weekly issues  commit: ${summary.commit}${summary.customDomain ? `  CNAME: ${summary.customDomain}` : ''}`);
   return summary;

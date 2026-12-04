@@ -1,4 +1,4 @@
-# SignalDesk - product brief
+# SignalNews - product brief
 
 **What it is.** A personal, read-only news desk. One YAML file lists what you follow:
 news sites, blogs, YouTube channels, podcasts, Reddit, Hacker News, GitHub releases,
@@ -22,4 +22,4 @@ Operate. News board / newsletter (`news.html`) - Read.
 
 **Principles.** Fast on a mid-range phone. Thumb-reachable on mobile. Keyboard-first
 on desktop (j/k, o, s, m, /, ?). Honest labels: credibility is a heuristic and says so.
-No accounts, no tracking, no third-party scripts in the reader.
+No accounts and no ads. The only third-party script is an optional Google Tag Manager tag (`settings.gtm_id`) that loads only on the owner's own site address, can be switched off in Settings, and respects Global Privacy Control.

@@ -6,7 +6,7 @@ import { CSP } from '../../../server/index.mjs';
 const WEB = new URL('../../../web/', import.meta.url);
 
 test('the container CSP forbids inline scripts, so no page may rely on one', () => {
-  assert.match(CSP, /script-src 'self'(;|$)/);
+  assert.match(CSP, /script-src 'self' https:\/\/www\.googletagmanager\.com(;|$)/);
   assert.ok(!/script-src[^;]*unsafe-inline/.test(CSP));
   for (const f of readdirSync(WEB).filter((n) => n.endsWith('.html'))) {
     const html = readFileSync(new URL(f, WEB), 'utf8');

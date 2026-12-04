@@ -249,7 +249,7 @@ function setMediaSession(item) {
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: item.title, artist: outletOf(item).name, album: 'SignalDesk',
+      title: item.title, artist: outletOf(item).name, album: 'SignalNews',
       artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
     });
   } catch { /* ignore */ }
@@ -411,7 +411,7 @@ function onClick(e) {
     case 'l-test': {
       if (!synth) break;
       synth.cancel();
-      const u = new SpeechSynthesisUtterance('This is how SignalDesk will read your stories.');
+      const u = new SpeechSynthesisUtterance('This is how SignalNews will read your stories.');
       const v = bestVoice(voices, uiLang(), uiLang(), store.prefs().voice);
       if (v) { u.voice = v; u.lang = v.lang; }
       u.rate = Number(store.prefs().rate) || 1;

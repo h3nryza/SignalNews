@@ -1,7 +1,7 @@
 // Polite HTTP client: native fetch, timeout, retries with backoff, global
 // concurrency limit and per-host spacing. A fake `fetch` can be injected (tests).
 
-export const USER_AGENT = 'SignalDeskBot/1.0 (+https://github.com/h3nryza/Claude_SignalDesk)';
+export const USER_AGENT = 'SignalNewsBot/1.0 (+https://github.com/h3nryza/SignalNews)';
 
 export class HttpError extends Error {
   constructor(message, { status = 0, url = '', cause } = {}) {

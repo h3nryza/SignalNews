@@ -158,7 +158,7 @@ export function sourceForm(src, { before, onChange, onType, tags = () => [], inh
         switchInput({ id: id('enabled'), label: 'Collect this source', hint: 'Turn off to keep it listed without fetching.', checked: src.enabled !== false, onChange: (v) => set('enabled', v ? '' : false) }),
         num('max_items', 'Max items per run', { min: 1, max: 500, step: 1, placeholder: String(defaults.max_items_per_source ?? 40) }, 'Overrides the global limit.'),
         num('weight', 'Importance weight', { min: 0.5, max: 3, step: 0.1, placeholder: '1' }, '0.5 to 3. Higher floats its stories up.'),
-        num('credibility', 'Credibility override', { min: 0, max: 100, step: 1, placeholder: 'automatic' }, '0 to 100. Leave empty to let SignalDesk estimate.'),
+        num('credibility', 'Credibility override', { min: 0, max: 100, step: 1, placeholder: 'automatic' }, '0 to 100. Leave empty to let SignalNews estimate.'),
         tri('full_text', 'Fetch full article text', 'Slower, but readable offline.'),
         t === 'youtube' ? tri('transcripts', 'Transcripts', 'Best effort.') : null,
         field('Stable id', idInp, { id: id('id'), hint: 'Keeps read state if you rename the source.' })));

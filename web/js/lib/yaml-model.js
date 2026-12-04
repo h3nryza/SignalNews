@@ -8,7 +8,7 @@
 import yaml from '../../vendor/js-yaml.mjs';
 
 export const DEFAULT_SETTINGS = {
-  title: 'SignalDesk',
+  title: 'SignalNews',
   retention_days: 30,
   collect_time: '04:00',
   max_items_per_source: 40,
@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const HEADER = [
-  'SignalDesk subscriptions',
+  'SignalNews subscriptions',
   '------------------------------------------------------------------',
   'This is the only file you need to edit. Every change you push to',
   'main rebuilds the site; new items are collected once a day.',
@@ -27,11 +27,12 @@ export const HEADER = [
   'Full reference: docs/architecture.md (section 2)',
 ];
 
-const SETTINGS_ORDER = ['title', 'retention_days', 'collect_time', 'max_items_per_source', 'transcripts', 'full_text', 'site_url', 'repo'];
+const SETTINGS_ORDER = ['title', 'retention_days', 'collect_time', 'max_items_per_source', 'transcripts', 'full_text', 'site_url', 'repo', 'gtm_id'];
 const SETTINGS_NOTES = {
   retention_days: 'keep 30 or 90 days of items',
   collect_time: 'UTC, used by the self-hosted container',
   transcripts: 'best-effort YouTube transcripts',
+  gtm_id: "Google Tag Manager (GTM-…) or GA4 (G-…) id; loads only on site_url's host",
 };
 const SOURCE_ORDER = ['name', 'id', 'type', 'url', 'channel', 'playlist', 'search', 'show', 'subreddit', 'repo', 'handle', 'query', 'selectors',
   'tags', 'enabled', 'max_items', 'weight', 'credibility', 'full_text', 'transcripts'];

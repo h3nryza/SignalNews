@@ -8,10 +8,14 @@ export const test = base.extend({
   page: async ({ page, baseURL }, use) => {
     const origin = new URL(baseURL).origin;
     await page.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
+    // analytics hosts: never reach the network, and every attempt is recorded so tests can assert none happen on localhost
+    const analytics = [];
+    await page.route(/^https:\/\/([^/]*\.)?(googletagmanager|google-analytics|analytics\.google|doubleclick)\.(com|net)\//, (route) => { analytics.push(route.request().url()); return route.abort(); });
+    page.analyticsRequests = analytics;
     const problems = [];
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+    page.on('requestfailed', (r) => !/googletagmanager|google-analytics/.test(r.url()) && problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
     page.problems = problems;
     await use(page);
   },

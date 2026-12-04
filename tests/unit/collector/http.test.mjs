@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { createHttp, HttpError, USER_AGENT } from '../../../collector/lib/http.js';
 import { fakeFetch } from './helpers.mjs';
 
-test('sends the SignalDeskBot user agent', async () => {
+test('sends the SignalNewsBot user agent', async () => {
   let ua;
   const http = createHttp({ fetch: async (u, init) => { ua = init.headers['user-agent']; return new Response('ok'); }, hostGapMs: 0 });
   await http.text('https://a.test/');
   assert.equal(ua, USER_AGENT);
-  assert.match(USER_AGENT, /^SignalDeskBot\/1\.0 \(\+https:\/\/github\.com\/h3nryza\/Claude_SignalDesk\)$/);
+  assert.match(USER_AGENT, /^SignalNewsBot\/1\.0 \(\+https:\/\/github\.com\/h3nryza\/SignalNews\)$/);
 });
 
 test('retries network errors and 429 with backoff, honours retries limit', async () => {

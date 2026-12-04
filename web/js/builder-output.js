@@ -102,7 +102,7 @@ export function createOutput(ctx, { asideEl, barEl }) {
   };
   const opml = () => {
     const { xml, exported, skipped } = toOpmlWithStats(M.cleanConfig(ctx.state.config));
-    downloadFile('signaldesk-subscriptions.opml', xml, 'text/x-opml');
+    downloadFile('signalnews-subscriptions.opml', xml, 'text/x-opml');
     toast(`Exported ${plural(exported, 'feed')} as OPML${skipped ? `; ${plural(skipped, 'source')} skipped because they need a search to find the feed` : ''}.`);
   };
   async function saveServer(tokenInput, statusEl, btn) {

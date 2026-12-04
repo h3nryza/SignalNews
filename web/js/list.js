@@ -87,6 +87,7 @@ function rowHTML(row, { lead = false, index = 0, level = 2, video = false } = {}
           <button class="icon-btn icon-btn--sm" type="button" data-action="toggle-star" aria-pressed="${starred}" title="Star (s)">${icon('i-star')}<span class="visually-hidden">Star</span></button>
           <button class="icon-btn icon-btn--sm" type="button" data-action="toggle-later" aria-pressed="${later}" title="Read later (l)">${icon('i-later')}<span class="visually-hidden">Read later</span></button>
           <button class="icon-btn icon-btn--sm" type="button" data-action="queue" title="Add to Listen queue">${icon('i-queue-add')}<span class="visually-hidden">Add to Listen queue</span></button>
+          <button class="icon-btn icon-btn--sm" type="button" data-action="copy-link" title="Copy link">${icon('i-link')}<span class="visually-hidden">Copy link</span></button>
           <button class="icon-btn icon-btn--sm" type="button" data-action="share" title="Share">${icon('i-share')}<span class="visually-hidden">Share</span></button>
         </div>
       </div>
@@ -125,6 +126,7 @@ function videoRowHTML(row, { index = 0, level = 2 } = {}) {
           <button class="icon-btn icon-btn--sm" type="button" data-action="toggle-read" aria-pressed="${read}" title="${read ? 'Mark unwatched' : 'Mark watched'} (m)">${icon(read ? 'i-unread' : 'i-check')}<span class="visually-hidden">${read ? 'Mark unwatched' : 'Mark watched'}</span></button>
           <button class="icon-btn icon-btn--sm" type="button" data-action="toggle-star" aria-pressed="${starred}" title="Star (s)">${icon('i-star')}<span class="visually-hidden">Star</span></button>
           <button class="icon-btn icon-btn--sm" type="button" data-action="toggle-later" aria-pressed="${later}" title="Watch later (l)">${icon('i-later')}<span class="visually-hidden">Watch later</span></button>
+          <button class="icon-btn icon-btn--sm" type="button" data-action="copy-link" title="Copy link">${icon('i-link')}<span class="visually-hidden">Copy link</span></button>
           <button class="icon-btn icon-btn--sm" type="button" data-action="share" title="Share">${icon('i-share')}<span class="visually-hidden">Share</span></button>
         </div>
       </div>

@@ -191,7 +191,7 @@ export function openStart(ctx, mode, extra = {}) {
       h('div', { class: 'opmlsum' },
         h('p', { class: 'opmlsum__big' }, h('strong', { class: 'num' }, String(trial.added)), ` new ${trial.added === 1 ? 'feed' : 'feeds'} in `, h('strong', { class: 'num' }, String(countFolders(parsed.folders))), ` ${countFolders(parsed.folders) === 1 ? 'folder' : 'folders'}`),
         trial.skipped ? h('p', { class: 'hint' }, `${plural(trial.skipped, 'feed')} already in your list will be skipped.`) : null,
-        h('p', { class: 'hint' }, `From ${name}${parsed.title ? ` (${parsed.title})` : ''}. Folders become SignalDesk folders; feeds at the top level go into "Imported". They are added to your current list, nothing is replaced.`),
+        h('p', { class: 'hint' }, `From ${name}${parsed.title ? ` (${parsed.title})` : ''}. Folders become SignalNews folders; feeds at the top level go into "Imported". They are added to your current list, nothing is replaced.`),
         h('ul', { class: 'opmlsum__list' }, ...list.slice(0, 14).map(({ f, depth }) => h('li', { style: `--depth:${depth}` }, icon('folder', 'icon--sm'), h('span', null, f.name), h('span', { class: 'badge num' }, String(srcCount(f))))),
           list.length > 14 ? h('li', { class: 'hint' }, `and ${list.length - 14} more folders`) : null)),
       h('div', { class: 'start__actions' }, back(), h('button', { class: 'btn btn--primary', type: 'button', disabled: !trial.added, onclick: () => {

@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
-# SignalDesk container: static reader + API + daily collector in one small image.
+# SignalNews container: static reader + API + daily collector in one small image.
 
 # ---- build stage: production deps + dist/ (built with empty data) ----
-FROM node:22-alpine AS build
+# node:22-alpine, pinned by digest (Dependabot bumps the tag and digest together)
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
@@ -16,10 +17,17 @@ COPY feeds.yaml ./feeds.yaml
 RUN npm run build
 
 # ---- runtime stage ----
-FROM node:22-alpine
-LABEL org.opencontainers.image.title="SignalDesk" \
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+# Alpine security fixes published after the base image was built. Behind a TLS-inspecting proxy this
+# step needs the proxy CA at build time; the Trivy gate in CI fails the release if it is skipped.
+RUN apk upgrade --no-cache \
+ # npm, npx, corepack and yarn are not used at runtime (the server is plain `node`) and bundle
+ # their own vulnerable dependencies, so drop them to shrink the attack surface.
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+LABEL org.opencontainers.image.title="SignalNews" \
       org.opencontainers.image.description="Read-only, YAML-configured news, video and podcast reader" \
-      org.opencontainers.image.source="https://github.com/h3nryza/Claude_SignalDesk" \
+      org.opencontainers.image.source="https://github.com/h3nryza/SignalNews" \
       org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production \

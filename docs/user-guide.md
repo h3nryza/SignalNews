@@ -1,6 +1,6 @@
-# SignalDesk user guide
+# SignalNews user guide
 
-This guide covers everything you need to run SignalDesk: subscribing to sources, reading and filtering, sync, the builder, and self-hosting. If you are new, start with [Quick start](../README.md#quick-start) in the README, then come back here when you want to change something.
+This guide covers everything you need to run SignalNews: subscribing to sources, reading and filtering, sync, the builder, and self-hosting. If you are new, start with [Quick start](../README.md#quick-start) in the README, then come back here when you want to change something.
 
 Contents:
 
@@ -32,7 +32,7 @@ Contents:
 
 **Collection** is the job that fetches every source and writes the stories to the site. It runs once a day. Changes to `feeds.yaml` take effect on the next collection.
 
-**Stories** are the items a collection found. Each one belongs to a source. When several outlets publish the same story, SignalDesk groups them into one row and shows the outlets in a coverage strip.
+**Stories** are the items a collection found. Each one belongs to a source. When several outlets publish the same story, SignalNews groups them into one row and shows the outlets in a coverage strip.
 
 **Your state** is what you do in the reader: read, starred, read later, tags, saved searches and settings. It lives in your browser, and it syncs if you turn sync on (see [Sync](#sync)).
 
@@ -40,7 +40,7 @@ Contents:
 
 Each source is an entry under a folder's `sources:` list. Every source needs a `url`, or one of the type-specific keys shown below.
 
-If you leave out `type`, SignalDesk works it out from the URL (`type: auto`). Set `type` yourself when a URL is ambiguous, or when you use a type-specific key.
+If you leave out `type`, SignalNews works it out from the URL (`type: auto`). Set `type` yourself when a URL is ambiguous, or when you use a type-specific key.
 
 | Type | Key | Example value |
 |---|---|---|
@@ -83,7 +83,7 @@ Every source also accepts these optional keys:
 
 ### Website without a feed
 
-SignalDesk first looks for a feed link on the page, then tries common feed paths such as `/feed` and `/rss`, then a sitemap, and then guesses at article links. If the guess is wrong, give it CSS selectors:
+SignalNews first looks for a feed link on the page, then tries common feed paths such as `/feed` and `/rss`, then a sitemap, and then guesses at article links. If the guess is wrong, give it CSS selectors:
 
 ```yaml
 - name: Example Blog
@@ -193,7 +193,7 @@ Reddit rate-limits the shared addresses that GitHub Actions uses, so Reddit sour
 
 ### Google News search
 
-Use this for sites that block automated readers. SignalDesk follows them through Google News instead. The `region` and `lang` keys set the edition (defaults: `ZA` and `en`).
+Use this for sites that block automated readers. SignalNews follows them through Google News instead. The `region` and `lang` keys set the edition (defaults: `ZA` and `en`).
 
 ```yaml
 - name: News24 (via Google News)
@@ -315,7 +315,7 @@ The sidebar on desktop, the bottom bar on a phone, and the rail on a tablet all 
 | **Starred** | Stories you starred. |
 | **Read later** | Stories you saved to read later. |
 
-Each view can be sorted by **Importance**, **Newest**, **Trending**, **Most read** or **Credibility**. SignalDesk remembers the sort for each view.
+Each view can be sorted by **Importance**, **Newest**, **Trending**, **Most read** or **Credibility**. SignalNews remembers the sort for each view.
 
 Click a row to open the story. A row with several outlets has a coverage strip (for example "5 outlets"). Open it to see every outlet's version.
 
@@ -384,7 +384,7 @@ Misspelled fields are treated as plain words, so `sourc:bbc` searches for the te
 
 ## Saved searches and your tags
 
-**Saved searches.** When your query is set, choose **Save** in the filter bar and give it a name. SignalDesk pins it to the rail, and it syncs with your other state.
+**Saved searches.** When your query is set, choose **Save** in the filter bar and give it a name. SignalNews pins it to the rail, and it syncs with your other state.
 
 **Your tags.** Open a story and add a tag. Your tags work in the query language (`tag:mytag`) and show up on the story. They are part of your state, so they sync.
 
@@ -413,15 +413,45 @@ Read the reasons, check the original, and use your own judgement.
 
 ## Sharing
 
-Open a story and choose **Share**. The available targets are:
+Open a story and choose **Share**, or use the **Copy link** button on a story row or in the reader. The share sheet groups its targets:
 
-X, Bluesky, Mastodon, LinkedIn, Facebook, Reddit, Hacker News, WhatsApp, Telegram, email, Medium and **Copy link**.
+- **Share:** X, Facebook, LinkedIn, Reddit, WhatsApp, Telegram, Bluesky, Mastodon, email, Hacker News and Medium. On devices that support it, **Share with another app** opens the system share sheet, which also lists apps such as Notion and Obsidian.
+- **Save to:** **Notion** and **Obsidian**.
+- **Copy:** **Copy link** and **Copy as Markdown**.
 
 - **Mastodon** asks for your server address (for example `mastodon.social`) the first time, and remembers it on this device. Use **Change Mastodon server** in the same sheet to switch.
-- **Medium** has no share link, so SignalDesk copies the title and link to your clipboard and opens Medium's new-story page. Paste to publish.
+- **Medium** has no share link, so SignalNews copies the title and link to your clipboard and opens Medium's new-story page. Paste to publish.
 - **Email** opens your mail app with the title, the link and the summary.
+- **Copy as Markdown** copies the title, link, source, date, summary, tags and a "Trust: credibility N/100 (reasons)" line.
 
-On devices that support it, the system share sheet is also available.
+### Send to Obsidian
+
+The first time, SignalNews asks for your vault name and a folder (default `SignalNews`). Leave the vault empty to use the vault you opened last. Both are remembered in this browser and can be changed under **Settings, Integrations**. The note opens in Obsidian through an `obsidian://new` link, and the Markdown is also copied to your clipboard. If Obsidian does not open, paste the note in by hand. Very long summaries are shortened so the link stays valid; the title and link are always kept.
+
+### Send to Notion
+
+Notion does not let a web page create pages directly, so by default **Notion** copies the story as Markdown and opens a new Notion page in a new tab. Paste (Ctrl or Cmd+V) and Notion turns the Markdown into blocks. On a phone, **Share with another app** also lists the Notion app.
+
+If you run your own [container](#self-hosting) with Notion connected (see [Save to Notion](#save-to-notion-container)), the button becomes **Save to Notion** and adds the story straight to your database.
+
+## Analytics
+
+SignalNews can load a Google Tag Manager (`GTM-…`) or Google Analytics 4 (`G-…`) tag so the site owner can see page views. It is configured in `feeds.yaml`:
+
+```yaml
+settings:
+  site_url: https://your-name.github.io/your-repo/
+  gtm_id: GTM-XXXXXXX   # or G-XXXXXXXXXX; leave out to turn analytics off
+```
+
+You can also set it in the Builder under **Settings, Analytics tag ID**. The build writes the id and the hostname of `site_url` into every page.
+
+- **Host restriction.** The tag loads only when the page is served from the hostname in `site_url`. Local servers, containers, forks and test runs never send anything.
+- **Reader opt-out.** **Settings, Privacy, Usage statistics** turns it off for that browser. The change takes effect on the next page load.
+- **Global Privacy Control.** If the browser sends the Global Privacy Control signal, the tag never loads and the switch shows as off.
+- **Single-page app.** The reader changes view with the URL hash, so SignalNews pushes a `virtual_page_view` event (with `page_path` and `page_title`) to `dataLayer` on every change. In Tag Manager, use a **History Change** trigger or a **Custom Event** trigger named `virtual_page_view` to record those views.
+- **Forks.** If you fork SignalNews, change `gtm_id` to your own or delete the line, otherwise the original owner's id is configured on your copy (it still only loads on the host in your `site_url`).
+- **Content Security Policy.** The container's policy allows `googletagmanager.com` and the Google Analytics hosts, so a self-hosted copy with its own `gtm_id` and a matching `site_url` works.
 
 ## Listen
 
@@ -434,7 +464,7 @@ Listen is a queue that plays podcast episodes and reads articles aloud.
 - **Speed** runs from 0.75x to 2x. Changes apply straight away.
 - **Lock-screen controls** work where the browser supports Media Session. A mini player stays above the bottom bar on a phone, and in the sidebar on larger screens.
 
-The voices come from your browser and operating system. If the voice sounds robotic, install a better voice in your system's accessibility or speech settings, then reload SignalDesk. Neural voices that run on the server are on the list for later.
+The voices come from your browser and operating system. If the voice sounds robotic, install a better voice in your system's accessibility or speech settings, then reload SignalNews. Neural voices that run on the server are on the list for later.
 
 ## Sync
 
@@ -444,10 +474,10 @@ There are three ways to sync. You can use any one, or combine them.
 
 ### Option 1: your own container (automatic)
 
-Use this if you run SignalDesk in the container (see [Self-hosting](#self-hosting)).
+Use this if you run SignalNews in the container (see [Self-hosting](#self-hosting)).
 
 1. Open the reader on your server's address, for example `http://localhost:8080`.
-2. Open **Settings > Sync**. You should see **Your SignalDesk server: Detected**. If you do not, check that you opened the server address and not the GitHub Pages copy.
+2. Open **Settings > Sync**. You should see **Your SignalNews server: Detected**. If you do not, check that you opened the server address and not the GitHub Pages copy.
 3. If the server has `SYNC_TOKEN` set, paste the same value into **Sync token** and choose **Save**. Leave it empty if the server has no token.
 4. Check the status line. It shows **Synced** with the time of the last sync.
 
@@ -458,9 +488,9 @@ This option does not work on GitHub Pages, because the static site has no server
 This option works anywhere, including GitHub Pages. It stores your state in a private gist in your own GitHub account.
 
 1. Open **Settings > Sync > Private GitHub Gist**.
-2. Choose the link to create a classic token. It has only the `gist` scope. Give it a name such as "SignalDesk sync".
+2. Choose the link to create a classic token. It has only the `gist` scope. Give it a name such as "SignalNews sync".
 3. Copy the token and paste it into the GitHub token field. Choose **Connect**.
-4. SignalDesk creates a private gist named `signaldesk-sync.json` in your account, and syncs with it from then on.
+4. SignalNews creates a private gist named `signaldesk-sync.json` in your account, and syncs with it from then on.
 
 The token is stored only in this browser, and it is sent only to `api.github.com`. To stop, choose **Disconnect** in the same panel. Revoke the token in GitHub if you no longer need it.
 
@@ -470,7 +500,7 @@ This is the newest sync option. It has not yet been tested against a live GitHub
 
 Use this to move state by hand, for example from a phone to a laptop.
 
-1. On the device you are moving from, open **Settings > Sync > File** and choose **Export**. The file is named `signaldesk-state-YYYY-MM-DD.json`.
+1. On the device you are moving from, open **Settings > Sync > File** and choose **Export**. The file is named `signalnews-state-YYYY-MM-DD.json`.
 2. On the other device, open the same panel and choose **Import**. Pick the file.
 
 Import merges the file into what is already there. Nothing is overwritten blindly. Each item keeps whichever change is newer.
@@ -511,7 +541,7 @@ Shortcuts do nothing while you are typing in a field, and they wait while a dial
 
 ## Install as an app
 
-SignalDesk is a web app that you can install. The installed version opens in its own window and keeps the last collected stories for offline reading.
+SignalNews is a web app that you can install. The installed version opens in its own window and keeps the last collected stories for offline reading.
 
 - **iPhone or iPad (Safari):** tap Share, then **Add to Home Screen**.
 - **Android (Chrome):** open the menu and choose **Install app** or **Add to Home screen**.
@@ -576,15 +606,47 @@ Menu names in other readers change over time, so if you cannot find the export, 
 
 Self-hosting runs the same reader with a small server. The server serves the site, collects stories every day, stores your sync state, and accepts changes to `feeds.yaml`.
 
-### Run with Docker Compose
+### Fast start
 
-The repository's `docker-compose.yml` is the starting point:
+One command, no checkout needed:
 
 ```bash
-docker compose up -d                 # start in the background
-docker compose logs -f signaldesk    # watch collection and requests
-docker compose pull && docker compose up -d   # update to the newest image
+docker run -d --name signalnews -p 8080:8080 \
+  -v signalnews-data:/data -v signalnews-config:/config \
+  ghcr.io/h3nryza/signalnews:latest
 ```
+
+Open `http://localhost:8080`. The first collection starts immediately and takes about 15 seconds, so the reader fills in on its own. The image is built for amd64 and arm64 and is published on every release.
+
+### Run with Docker Compose
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/.env.example && cp .env.example .env   # optional: tokens
+docker compose up -d                 # start in the background
+docker compose logs -f signalnews    # watch collection and requests
+docker compose pull && docker compose up -d   # upgrade to the newest image
+```
+
+Compose reads `ADMIN_TOKEN` and `SYNC_TOKEN` from the `.env` file next to `docker-compose.yml`. The compose file has a health check and `restart: unless-stopped`.
+
+**Pin a version.** `latest` follows every release. To stay on a line, change the image tag: `:1.2.0` is one exact release, `:1.2` takes patch fixes only, `:1` takes anything compatible. See [CONTRIBUTING.md](../CONTRIBUTING.md) for how commits become versions.
+
+**Change what you follow.** Either open the builder, make your edits and press **Save to server** (needs `ADMIN_TOKEN`), or edit `feeds.yaml` in the config volume:
+
+```bash
+docker run --rm -it -v signalnews-config:/config alpine vi /config/feeds.yaml
+```
+
+The daily collection (and **Collect now** with the admin token) picks the change up:
+
+```bash
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/api/collect
+```
+
+**Turn on sync.** Set `SYNC_TOKEN` in `.env` (generate with `openssl rand -hex 32`), run `docker compose up -d`, then enter the same token in the reader's sync settings on each device.
+
+**Behind a corporate TLS proxy.** If every feed fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`, mount your proxy's root CA and tell Node about it: add `- ./corp-ca.pem:/certs/ca.pem:ro` under `volumes` and `NODE_EXTRA_CA_CERTS: /certs/ca.pem` under `environment` in `docker-compose.yml`. With `docker run`, use `-v $PWD/corp-ca.pem:/certs/ca.pem:ro -e NODE_EXTRA_CA_CERTS=/certs/ca.pem`.
 
 Open `http://localhost:8080`. The container stores data in two named volumes:
 
@@ -603,13 +665,15 @@ Set the time zone with `TZ`. The compose file uses `UTC`, and collection times a
 | `HOST` | `0.0.0.0` | Address to bind to (outside the container) |
 | `ADMIN_TOKEN` | unset | Enables `POST /api/collect`, `PUT /api/config` and the builder's **Save to server** button. Unset means those actions are disabled. |
 | `SYNC_TOKEN` | unset | Requires a token for `GET` and `PUT /api/sync`. Unset means anyone who can reach the port can read and change sync data. |
+| `NOTION_TOKEN` | unset | Notion integration secret. With `NOTION_DATABASE_ID`, turns on **Save to Notion** (see [Save to Notion](#save-to-notion-container)). |
+| `NOTION_DATABASE_ID` | unset | Id of the Notion database that receives saved stories |
 | `SPOTIFY_CLIENT_ID` | unset | Spotify app id (see [Spotify](#spotify)) |
 | `SPOTIFY_CLIENT_SECRET` | unset | Spotify app secret |
 | `CONFIG_PATH` | `/config/feeds.yaml` | Where the server reads `feeds.yaml` |
 | `DATA_DIR` | `/data` | Where stories and sync state are stored |
 | `DIST_DIR` | `/app/dist` | The built site the server serves |
 
-To turn a token on, open `docker-compose.yml`, uncomment the `ADMIN_TOKEN` or `SYNC_TOKEN` line, replace the placeholder with a long random value, and run `docker compose up -d` again. You can generate one with `openssl rand -hex 32`.
+To turn a token on, copy `.env.example` to `.env`, set `ADMIN_TOKEN` or `SYNC_TOKEN` to a long random value (`openssl rand -hex 32`), and run `docker compose up -d` again.
 
 ### Admin token
 
@@ -626,6 +690,15 @@ curl -X PUT -H "Authorization: Bearer $ADMIN_TOKEN" \
 
 In the builder, **Save to server** asks for the admin token. The token stays in `sessionStorage` for that tab only, so closing the tab forgets it.
 
+### Save to Notion (container)
+
+1. At [notion.so/profile/integrations](https://www.notion.so/profile/integrations) create an **internal integration** and copy its secret into `NOTION_TOKEN`.
+2. Create a database (a table) for saved stories. It needs one title property (any name). Optional properties used when present: `URL` (type URL), `Tags` (multi-select) and `Source` (text).
+3. **Share the database with the integration:** open the database, choose the **...** menu, **Connections**, and add your integration. Without this step Notion answers "not found".
+4. Copy the database id (the 32 characters in the database URL before `?v=`) into `NOTION_DATABASE_ID`, then restart the container.
+
+`GET /api/health` then reports `"notion": true` and the share sheet shows **Save to Notion**. Each save creates a page with the summary and a bookmark of the link. If `SYNC_TOKEN` or `ADMIN_TOKEN` is set, saving needs that token (the reader sends the sync token you entered in Settings). Saves are limited to one per second, and the request body to 64 KB.
+
 ### API endpoints
 
 | Method and path | Auth | What it does |
@@ -633,6 +706,7 @@ In the builder, **Save to server** asks for the admin token. The token stays in 
 | `GET /api/health` | none | Status, last and next collection time, and whether admin and sync protection are on. The reader uses this to detect the container. |
 | `GET /api/sync` | `SYNC_TOKEN` if set | Your synced state |
 | `PUT /api/sync` (or `POST`) | `SYNC_TOKEN` if set | Merges the state you send with what the server has, and returns the result |
+| `POST /api/notion` | `SYNC_TOKEN` or `ADMIN_TOKEN` if either is set | Saves `{ "item": { title, url, summary, tags, source } }` to the Notion database. Only available when `NOTION_TOKEN` and `NOTION_DATABASE_ID` are set. |
 | `POST /api/collect` | `ADMIN_TOKEN` | Starts a collection now |
 | `GET /api/config` | none | Returns `feeds.yaml` as text |
 | `PUT /api/config` | `ADMIN_TOKEN` | Validates and saves `feeds.yaml`. Send raw YAML, or JSON `{ "yaml": "…" }`. |
@@ -686,7 +760,7 @@ The run prints a table with the status, item count and any error for each source
 
 ## Custom domain
 
-To serve SignalDesk from your own domain on GitHub Pages:
+To serve SignalNews from your own domain on GitHub Pages:
 
 1. In your repository, open **Settings > Secrets and variables > Actions > Variables**. Add a repository variable named `CUSTOM_DOMAIN`, with the domain and no `https://`, for example `news.example.com`.
 2. Run **Collect & deploy** once. The build writes a `CNAME` file for Pages.
@@ -710,9 +784,9 @@ Without these, Spotify sources show as `skipped` with a message, and everything 
 
 **A source shows an error.** Open **Settings > Collection**. It lists each failed source with its error. Common causes are a moved feed address, a site that blocks automated readers, or a rate limit. Fix the address in the builder, or set `enabled: false` to pause the source. To test one source, run the collector with `--only <sourceId> --out data-test`, so your real `data/` folder is left alone. Set an explicit `id` on a source if you want a stable id.
 
-**Reddit sources fail or return nothing.** Reddit rate-limits the shared addresses that GitHub Actions uses. Run SignalDesk on your own server, where Reddit usually works, or remove the Reddit sources.
+**Reddit sources fail or return nothing.** Reddit rate-limits the shared addresses that GitHub Actions uses. Run SignalNews on your own server, where Reddit usually works, or remove the Reddit sources.
 
-**News24 does not collect.** News24 blocks automated readers with a bot challenge, so SignalDesk follows it through Google News instead. The default `feeds.yaml` already does this. If you add News24 directly, expect it to fail.
+**News24 does not collect.** News24 blocks automated readers with a bot challenge, so SignalNews follows it through Google News instead. The default `feeds.yaml` already does this. If you add News24 directly, expect it to fail.
 
 **YouTube transcripts are missing.** YouTube currently blocks automated caption downloads from servers. Transcripts often do not appear, and the reader shows the video without one. This is a limit on YouTube's side, not a fault in your setup.
 

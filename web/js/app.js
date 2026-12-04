@@ -1,6 +1,6 @@
-// SignalDesk reader: routing, view assembly, actions, keyboard, refresh.
+// SignalNews reader: routing, view assembly, actions, keyboard, refresh.
 
-import { html, raw, icon, render, $, $$, toast, announce, openDialog, sheetHead, isPhone, isSplit, isWide, LAYOUT_QUERIES, debounce, prefersReducedMotion } from './dom.js';
+import { html, raw, icon, render, $, $$, toast, announce, openDialog, sheetHead, isPhone, isSplit, isWide, LAYOUT_QUERIES, debounce, prefersReducedMotion, copyText } from './dom.js';
 import { store } from './store.js';
 import {
   loadIndex, getIndex, ensureDays, ensureIds, loadedItems, getItem, findItem, sourcesById, folderOfSource, findFolder, DataError,
@@ -16,6 +16,7 @@ import { openShare } from './share-ui.js';
 import { initListen, enqueue, listenNow, queueLength, listenPageHTML, afterListenRender, renderMini } from './listen.js';
 import { initSync } from './sync.js';
 import { initSettings, openSettings } from './settings.js';
+import { applyTheme, mountThemeToggle } from './theme.js';
 
 const SAVED_VIEWS = new Set(['starred', 'later']);
 const DEFAULT_SORT = { trending: 'trending', mostread: 'mostread', briefing: 'importance', videos: 'newest' };
@@ -217,7 +218,7 @@ function setHeader(r, sub = '') {
   else if (r.kind === 'saved') { crumb.hidden = false; crumb.textContent = 'Saved search'; }
   else crumb.hidden = true;
   $('#view-sub').textContent = sub;
-  document.title = `${title} · ${getIndex()?.title || 'SignalDesk'}`;
+  document.title = `${title} · ${getIndex()?.title || 'SignalNews'}`;
 }
 
 function setSub(text) { $('#view-sub').textContent = text; }
@@ -235,7 +236,7 @@ function emptyState({ title, text, actions = [], iconId = 'i-briefing', tone = '
 function noDataState(err) {
   const offline = err?.kind === 'offline' || !navigator.onLine;
   if (offline) {
-    return emptyState({ iconId: 'i-offline', title: "You're offline", text: 'SignalDesk could not reach the stories and has no saved copy yet. Connect once and the latest collection is kept for offline reading.',
+    return emptyState({ iconId: 'i-offline', title: "You're offline", text: 'SignalNews could not reach the stories and has no saved copy yet. Connect once and the latest collection is kept for offline reading.',
       actions: [html`<button class="btn btn--primary" type="button" data-action="retry">${icon('i-refresh')}Try again</button>`] });
   }
   if (err?.kind === 'missing') {
@@ -687,6 +688,7 @@ function action(name, item, el, opts = {}) {
       toast(n ? 'Added to Listen queue' : 'Already in your Listen queue', { action: 'Play now', onAction: () => listenNow(item) });
     } break;
     case 'listen-now': if (item) { listenNow(item); toast(item.media?.kind === 'audio' ? 'Playing episode' : 'Reading aloud', { action: 'Open queue', onAction: () => { location.hash = '#/listen'; } }); } break;
+    case 'copy-link': if (item) copyText(item.url).then((ok) => toast(ok ? 'Link copied' : 'Could not copy. Open the story and copy its link.', { tone: ok ? undefined : 'error' })); break;
     case 'share': if (item) openShare(item); break;
     case 'close-reader': closeReader(); break;
     case 'focus-mode': setFocusMode(!ui.focusMode); break;
@@ -889,11 +891,11 @@ function initHeadHide() {
 function applyPrefs() {
   const p = store.prefs();
   const root = document.documentElement;
-  if (p.theme === 'light' || p.theme === 'dark') root.dataset.theme = p.theme; else delete root.dataset.theme;
+  applyTheme(p.theme);
   if (p.density === 'compact') root.dataset.density = 'compact'; else delete root.dataset.density;
-  const dark = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  for (const m of $$('meta[name="theme-color"]')) m.content = dark ? '#0b0e13' : '#1c2331';
+  themeToggle?.render();
 }
+let themeToggle = null;
 
 // ---------- app object for modules ----------
 const app = {
@@ -914,6 +916,7 @@ const app = {
 
 // ---------- boot ----------
 async function boot() {
+  themeToggle = mountThemeToggle({ prefs: { get: () => store.prefs().theme, set: (theme) => store.setPrefs({ theme }) } });
   applyPrefs();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyPrefs);
   initList(app); initReader(app); initRail(app); initFilters(app); initListen(app); initSettings(app); initSearch(); initPullToRefresh(); initHeadHide();
@@ -956,7 +959,7 @@ async function boot() {
       const stateful = r && ((r.kind === 'view' && ['starred', 'later', 'unread', 'mostread'].includes(r.value)) || r.kind === 'saved' || /\bis:|\btag:|opens/.test(r.q || ''));
       if (stateful && ui.route?.kind !== 'listen') rerenderView(); else { refreshRows(); refreshBar(); renderHeaderCounts(); rerenderRail(); }
     }
-    if (kind === 'prefs') applyPrefs();
+    if (kind === 'prefs' || kind === 'merge') applyPrefs();
   });
 
   try { await loadIndex(); } catch (e) { ui.loadError = e; }

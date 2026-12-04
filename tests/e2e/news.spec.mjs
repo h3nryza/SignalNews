@@ -13,7 +13,7 @@ test.describe('What’s new', () => {
     await page.goto('./news.html');
     await expect(page.getByRole('heading', { level: 1, name: 'What’s new' })).toBeVisible();
     await expect(page).toHaveTitle(/What’s new/);
-    const nav = page.getByRole('navigation', { name: 'SignalDesk' });
+    const nav = page.getByRole('navigation', { name: 'SignalNews' });
     for (const label of ['Reader', 'Builder', 'News']) await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'News', exact: true })).toHaveAttribute('aria-current', 'page');
 

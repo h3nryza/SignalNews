@@ -8,3 +8,5 @@ playwright-report/
 .env
 .sample-data/
 .e2e-dist/
+.claude/settings.local.json
+.impeccable/questions/

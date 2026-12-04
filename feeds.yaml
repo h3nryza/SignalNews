@@ -1,4 +1,4 @@
-# SignalDesk subscriptions
+# SignalNews subscriptions
 # ------------------------------------------------------------------
 # This is the only file you need to edit. Every change you push to
 # main rebuilds the site; new items are collected once a day.
@@ -6,14 +6,15 @@
 # Full reference: docs/architecture.md (section 2)
 
 settings:
-  title: SignalDesk
+  title: SignalNews
   retention_days: 30          # keep 30 or 90 days of items
   collect_time: "04:00"       # UTC, used by the self-hosted container
   max_items_per_source: 40
   transcripts: false          # YouTube blocks transcript downloads from GitHub; set true when self-hosting
   full_text: false
-  site_url: https://h3nryza.github.io/Claude_SignalDesk/
-  repo: h3nryza/Claude_SignalDesk
+  site_url: https://h3nryza.github.io/SignalNews/
+  repo: h3nryza/SignalNews
+  gtm_id: GTM-TWFCLVQK        # Google Tag Manager (GTM-…) or GA4 (G-…) id; loads only on site_url's host
 
 rules:
   - name: AI

@@ -40,7 +40,7 @@ Technical audit (a11y, performance, theming, responsive, integrity, 0-4 each): *
 | F12 | P2 | Reader desktop | The search placeholder was cut off mid-example ("Search or filter, e.g.") in the 460px list | Fixed: "Search or filter"; the filter sheet already teaches the syntax |
 | F13 | P2 | Touch | Below 44px on phones: chips 40, "See all" 32, rail "+" 32, builder page links 36, news "Open this release" 32 | Fixed: chips keep a 40px look with a 44px hit area; the rest are 44px on `pointer: coarse` |
 | F14 | P3 | Reader | Rail tags are cut off at the bottom of the rail scroll area on 900px-tall desktops | Open (it scrolls; acceptable) |
-| F15 | P3 | Reader phone | The Feeds page title shows the site title ("SignalDesk") rather than "Feeds" | Open |
+| F15 | P3 | Reader phone | The Feeds page title shows the site title ("SignalNews") rather than "Feeds" | Open |
 | F16 | P3 | Cross-page | Link names differ: the reader rail says "Manage subscriptions" and "What's new", the builder bar says "What's new", the news bar says "Builder" and "News" | Open: left alone so e2e accessible names stay stable; pick one set in a later pass |
 | F17 | P3 | Reader at 200% zoom (720x450) | The sticky list header takes about 45% of the viewport height | Open: consider collapsing the header on scroll above the phone breakpoint too |
 
@@ -66,3 +66,57 @@ brandmark, `.edge-fade`, shared select), `web/css/app.css`, `web/css/builder.css
 `web/css/news.css`, `web/index.html`, `web/builder.html`, `web/news.html`, `web/js/boot.js`
 (theme-color), `web/js/list.js` (heading level), `web/js/rail.js` (count scope),
 `web/js/settings.js` (one class). Screenshots: `docs/screenshots/`.
+
+## Redesign: Departure hall (4 December 2026)
+
+The "wire desk" look (cream newsprint `#f5f1e8`, terracotta accent `#c2410c`, Newsreader
+serif headlines, Instrument Sans UI) read as a generic AI house style and was replaced,
+not polished. Layout, navigation, controls, copy, behaviour and accessible names are
+unchanged. New world (full system in `DESIGN.md`): departure-poster yellow furniture with
+ink type, platform-grey ground, white sheets and one station blue in light; near-black
+boards where departure yellow becomes the action colour in dark. Type: Source Sans 3 for
+every UI role and headline, Source Serif 4 (optical sizing) for reading, both variable and
+self-built with full OpenType features. Signature move: the coverage strip as a stopping
+pattern, outlet marks threaded on a route line, the open list joined by the same line.
+New: a one-tap Theme button (System, Light, Dark) on all three pages.
+
+Process: Impeccable 4.13.2, `context`, then `concept-seed --scope direction --mode operate
+--replace-world` (degraded roll, telemetry off, no challengers): it assigned candidate 3 of
+seven (railway timetable and station information design), seed reference
+`seed:8e6ec06df523ef1b`, recorded in `.impeccable/surfaces/web-index-html.md`. Run as a
+subagent, so the decision page and the finish reviewer were replaced by the brief and an
+in-thread review against the direction contract.
+
+**Detector, before** (Yoda's baseline, 1280x800):
+`[cream-palette]` on index, builder and news; `[overused-font] Instrument Sans` in
+`tokens.css`; `[low-contrast] 1.2:1 #e9e4d8 on #fffdf8` in `index.html`.
+
+**Detector, after:** `impeccable detect` on `http://localhost:4192/`, `/builder.html` and
+`/news.html` at 1280x800, 2560x1300, 390x844 and 320x700, and on `web/`: no findings, exit 0.
+One documented ignore in `.impeccable/config.json`: `content-hidden-at-rest` on
+`builder.html` at phone widths, where the feeds.yaml preview is a closed bottom sheet
+until the Preview action opens it (a dialog at rest, not a failed reveal; it predates
+this redesign).
+
+**Contrast (computed, WCAG 2.x):**
+
+| Pair | Light | Dark |
+|---|---|---|
+| body text on surface | 18.1:1 | 14.9:1 |
+| tertiary text on ground | 5.7:1 | 7.4:1 |
+| rail text on rail | 11.3:1 | 16.8:1 |
+| rail secondary text on rail | 6.5:1 | 9.0:1 |
+| button text on accent | 7.1:1 | 12.4:1 |
+| link on surface | 7.8:1 | 12.0:1 |
+| credible / caution / doubtful / info badge | 5.2 / 5.4 / 5.6 / 5.5:1 | 7.8 / 7.2 / 5.9 / 7.7:1 |
+| form-control edge on surface | 3.9:1 | 3.8:1 |
+| focus ring on surface / on rail | 7.1 / 11.3:1 | 8.6 / 9.7:1 |
+| source-mark initials (worst) | 5.9:1 | 9.2:1 |
+
+Looked at in light and dark at 320, 390x844, 820x1180, 1440x900 and 2560x1300: Briefing
+front page, a story with the trust panel open, the coverage list open, Videos, the Feeds
+page, the builder with the News24 blocked-site warning, and the news board. Long German
+and Afrikaans headlines and numbers wrap without overflow at every width. Fixed on the
+way: the phone list header now keeps the subtitle on one line under the title and icons,
+and the story header no longer widens to a long word at 320px. Screenshots in
+`docs/screenshots/` are replaced.

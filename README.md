@@ -1,12 +1,12 @@
-# SignalDesk
+# SignalNews
 
-SignalDesk is a personal, read-only news desk. You list what you follow in one YAML file: news sites, blogs, YouTube channels, podcasts, Reddit, Hacker News, GitHub releases, Mastodon, Bluesky and plain websites. A collector gathers everything once a day and publishes a static site on GitHub Pages, or runs as a small container.
+SignalNews is a personal, read-only news desk. You list what you follow in one YAML file: news sites, blogs, YouTube channels, podcasts, Reddit, Hacker News, GitHub releases, Mastodon, Bluesky and plain websites. A collector gathers everything once a day and publishes a static site on GitHub Pages, or runs as a small container.
 
-No account, no ads, no tracking, and no third-party scripts in the reader.
+No account and no ads. The only third-party script is an optional Google Tag Manager tag that loads on the owner's own site address only, can be switched off in Settings, and respects Global Privacy Control.
 
-![SignalDesk on a desktop, light theme](docs/screenshots/reader-desktop-light.png)
+![SignalNews on a desktop, light theme](docs/screenshots/reader-desktop-light.png)
 
-<p align="center"><img src="docs/screenshots/reader-phone-briefing.png" alt="SignalDesk Briefing on a phone" width="260"></p>
+<p align="center"><img src="docs/screenshots/reader-phone-briefing.png" alt="SignalNews Briefing on a phone" width="260"></p>
 
 ## Features
 
@@ -47,7 +47,7 @@ No account, no ads, no tracking, and no third-party scripts in the reader.
 
 **Builder**
 
-- Paste a link, `@handle`, `r/subreddit`, `owner/repo` or a search term, and see what SignalDesk detected before you add it
+- Paste a link, `@handle`, `r/subreddit`, `owner/repo` or a search term, and see what SignalNews detected before you add it
 - Edit folders, sources, rules and credibility lists, with a live YAML preview and validation
 - Import an OPML file from Feedly or Inoreader; export OPML back out
 
@@ -55,13 +55,39 @@ No account, no ads, no tracking, and no third-party scripts in the reader.
 
 - GitHub Pages: collects daily and on every change to `feeds.yaml`
 - Container image (amd64 and arm64) with a daily scheduler, sync and an optional admin API
-- Weekly newsletter generated from the project log, with an archive on the [news board](https://h3nryza.github.io/Claude_SignalDesk/news.html)
+- Weekly newsletter generated from the project log, with an archive on the [news board](https://h3nryza.github.io/SignalNews/news.html)
 
 ## Quick start
 
-Pick one path.
+Pick one path. Docker is the fastest.
 
-### A. Use it on GitHub Pages (fork)
+### A. Docker (fastest)
+
+```bash
+docker run -d --name signalnews -p 8080:8080 \
+  -v signalnews-data:/data -v signalnews-config:/config \
+  ghcr.io/h3nryza/signalnews:latest
+```
+
+Open <http://localhost:8080>. The first collection starts immediately and takes about 15 s. The image is multi-arch (amd64 and arm64), scanned for vulnerabilities and secrets on every release, and signed with build provenance.
+
+Prefer Compose:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/docker-compose.yml
+docker compose up -d
+```
+
+- **Edit your subscriptions:** use the builder and press **Save to server** (needs `ADMIN_TOKEN`), or edit `/config/feeds.yaml` in the `signalnews-config` volume.
+- **Turn on sync:** copy `.env.example` to `.env`, set `SYNC_TOKEN` (and `ADMIN_TOKEN`), then `docker compose up -d`. Generate tokens with `openssl rand -hex 32`.
+- **Upgrade:** `docker compose pull && docker compose up -d`.
+- **Pin a version:** use `ghcr.io/h3nryza/signalnews:1.2.0` (exact), `:1.2` (patches only) or `:1` instead of `:latest`.
+- **Behind a corporate TLS proxy:** mount the proxy's root CA and set `NODE_EXTRA_CA_CERTS=/certs/ca.pem` (`-v $PWD/corp-ca.pem:/certs/ca.pem:ro -e NODE_EXTRA_CA_CERTS=/certs/ca.pem`).
+- **Build it yourself:** uncomment `build: .` in `docker-compose.yml`, or use your fork's image (`ghcr.io/<you>/signalnews`).
+
+More in the [self-hosting guide](docs/user-guide.md#self-hosting).
+
+### B. Use it on GitHub Pages (fork)
 
 1. Fork this repository.
 2. In your fork, open **Settings > Pages** and set **Source** to **GitHub Actions**.
@@ -70,19 +96,6 @@ Pick one path.
 5. Run **Actions > Collect & deploy > Run workflow** once. After that it runs daily at 04:00 UTC and whenever you push changes to `feeds.yaml`.
 
 Your site appears at `https://<you>.github.io/<repo>/`.
-
-### B. Self-host with Docker
-
-```bash
-curl -O https://raw.githubusercontent.com/h3nryza/Claude_SignalDesk/main/docker-compose.yml
-docker compose up -d
-```
-
-Open `http://localhost:8080`. The first start copies the default `feeds.yaml` into the `/config` volume. Edit that file (or use the builder) to change what you follow.
-
-To build the image from a checkout instead of pulling it, uncomment `build: .` in `docker-compose.yml`. To use your own fork's image, change the `image:` line to `ghcr.io/<you>/signaldesk:latest`.
-
-Admin actions and sync protection are off until you set `ADMIN_TOKEN` and `SYNC_TOKEN`. See the [self-hosting section](docs/user-guide.md#self-hosting) of the user guide.
 
 ### C. Local development
 
@@ -111,7 +124,7 @@ Everything lives in `feeds.yaml`. Folders hold sources, tags flow down to the so
 
 ```yaml
 settings:
-  title: SignalDesk
+  title: SignalNews
   retention_days: 30          # keep 30 or 90 days of stories
   site_url: https://you.github.io/your-repo/
   repo: you/your-repo
@@ -145,7 +158,25 @@ Each source needs a `url` or a type-specific key such as `channel`, `subreddit`,
 - [Architecture](docs/architecture.md): the `feeds.yaml` schema, data formats and the container API
 - [Tasks](docs/tasks.md): the requirements and their status
 - [Project log](docs/log.md): what was built, and by whom
-- [News board](https://h3nryza.github.io/Claude_SignalDesk/news.html) and the [project news feed](https://h3nryza.github.io/Claude_SignalDesk/news.xml)
+- [News board](https://h3nryza.github.io/SignalNews/news.html) and the [project news feed](https://h3nryza.github.io/SignalNews/news.xml)
+
+## Design checks
+
+The UI is designed and checked with [Impeccable](https://github.com/pbakaus/impeccable), installed in this repository under `.claude/skills/impeccable`. Run the detector against a local build:
+
+```bash
+npm run dev                      # serves dist/ on http://localhost:8080
+DO_NOT_TRACK=1 .claude/skills/impeccable/scripts/impeccable detect http://localhost:8080/ http://localhost:8080/builder.html http://localhost:8080/news.html
+```
+
+Claude Code users get automatic design checks after every UI edit once they run `npx impeccable install --providers=claude --scope=project` (the hooks live in the untracked `.claude/settings.local.json`).
+
+## Security
+
+- Container releases are cut by [semantic-release](CONTRIBUTING.md) from conventional commits; every image is scanned by Trivy (vulnerabilities and secrets) before it is pushed.
+- Every push, pull request and week, the full git history is scanned for secrets by Gitleaks and TruffleHog, and the source, dependencies and Dockerfile are scanned by Trivy. CodeQL, Dependabot, secret scanning and push protection are on.
+- Third-party GitHub Actions are pinned to commit SHAs and Dependabot keeps them current.
+- Report a vulnerability privately: see [SECURITY.md](SECURITY.md).
 
 ## Licence
 

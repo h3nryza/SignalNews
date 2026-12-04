@@ -1,4 +1,4 @@
-// Curated reputation data for the SignalDesk analysis engine.
+// Curated reputation data for the SignalNews analysis engine.
 //
 // Everything here is a HEURISTIC input, not a verdict. The UI always shows the
 // reasons behind a score and tells readers to judge for themselves.

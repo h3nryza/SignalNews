@@ -120,7 +120,7 @@ const CRED = [
 export function renderTrustPanel(root, ctx) {
   const cfg = ctx.state.config;
   root.replaceChildren(
-    h('div', { class: 'panelhead' }, h('h2', null, 'Source trust'), h('p', { class: 'panelhead__sub' }, 'SignalDesk ships with built-in lists. Add domains here to extend them. Credibility is a heuristic and the reader always shows its reasons.')),
+    h('div', { class: 'panelhead' }, h('h2', null, 'Source trust'), h('p', { class: 'panelhead__sub' }, 'SignalNews ships with built-in lists. Add domains here to extend them. Credibility is a heuristic and the reader always shows its reasons.')),
     ...CRED.map((c) => {
       const chips = chipInput({
         id: `cred-${c.key}`, value: cfg.credibility[c.key] || [], normalise: normaliseDomain, noun: 'domain', placeholder: `Add a domain, like ${c.placeholder}`,
@@ -156,7 +156,7 @@ export function renderSettingsPanel(root, ctx) {
   max.addEventListener('input', () => set('max_items_per_source', max.value === '' ? '' : Number(max.value)));
   const repoWarn = h('p', { class: 'field-error', hidden: true });
   const repo = h('input', { class: 'input', id: 'set-repo', type: 'text', value: s.repo ?? '', placeholder: 'your-name/your-repo', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', dataset: { field: 'repo' } });
-  const checkRepo = () => { const bad = repo.value.trim() && !/^[\w.-]+\/[\w.-]+$/.test(repo.value.trim()); repoWarn.hidden = !bad; repoWarn.textContent = bad ? 'Use the form owner/name, for example h3nryza/Claude_SignalDesk.' : ''; repo.setAttribute('aria-invalid', bad ? 'true' : 'false'); };
+  const checkRepo = () => { const bad = repo.value.trim() && !/^[\w.-]+\/[\w.-]+$/.test(repo.value.trim()); repoWarn.hidden = !bad; repoWarn.textContent = bad ? 'Use the form owner/name, for example h3nryza/SignalNews.' : ''; repo.setAttribute('aria-invalid', bad ? 'true' : 'false'); };
   repo.addEventListener('input', () => { set('repo', repo.value.trim()); checkRepo(); }); checkRepo();
 
   root.replaceChildren(
@@ -165,7 +165,8 @@ export function renderSettingsPanel(root, ctx) {
       h('h3', null, 'Site'),
       text('title', 'Site title', { placeholder: D.title }, 'Shown in the reader header and browser tab.'),
       text('site_url', 'Site address', { type: 'url', placeholder: 'https://your-name.github.io/your-repo/' }, 'Where the site is published. Used for links in the newsletter.'),
-      field('GitHub repository', repo, { id: 'set-repo', hint: 'Lets "Open in GitHub" jump straight to the editor for feeds.yaml.' }), repoWarn),
+      field('GitHub repository', repo, { id: 'set-repo', hint: 'Lets "Open in GitHub" jump straight to the editor for feeds.yaml.' }), repoWarn,
+      text('gtm_id', 'Analytics tag ID', { placeholder: 'GTM-XXXXXXX or G-XXXXXXXXXX' }, 'Optional Google Tag Manager or GA4 id. It loads only on the site address above, and readers can switch it off. Leave empty to turn analytics off.')),
     h('section', { class: 'card form-card' },
       h('h3', null, 'Collecting'),
       h('div', { class: 'field' }, h('span', { class: 'label', id: 'ret-label' }, 'Keep items for'), seg.el, note),

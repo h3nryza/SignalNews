@@ -105,7 +105,7 @@ export function renderRail() {
     render(scroll, html`${viewsNav(null)}<p class="rail__empty">No collection yet.</p>`);
     return;
   }
-  $('#app-title').textContent = idx.title || 'SignalDesk';
+  $('#app-title').textContent = idx.title || 'SignalNews';
   const counts = app.counts();
   const saved = store.savedSearches().filter((s) => s.pinned !== false);
   const tags = idx.tags.slice(0, 40);

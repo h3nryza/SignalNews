@@ -1,73 +1,79 @@
-/* SignalDesk design tokens - see DESIGN.md. Variable NAMES are a contract shared by
-   app.css, builder.css and news.css; values may be tuned. */
+/* SignalNews design tokens - see DESIGN.md ("Departure hall"). Variable NAMES are a contract
+   shared by app.css, builder.css and news.css; values may be tuned. Colours are authored in
+   OKLCH and stored as hex; contrast ratios are listed in DESIGN.md. */
 
+/* Source Sans 3 (UI, headlines) and Source Serif 4 (reading), Adobe's matched pair, variable,
+   subset to Latin + Latin Extended with every OpenType feature the UI uses (tnum, case, frac). */
 @font-face {
-  font-family: 'Instrument Sans';
-  src: url('../fonts/instrument-sans.woff2') format('woff2');
-  font-weight: 400 700; font-style: normal; font-display: swap;
+  font-family: 'Source Sans 3';
+  src: url('../fonts/source-sans-3.woff2') format('woff2');
+  font-weight: 200 900; font-style: normal; font-display: swap;
 }
 @font-face {
-  font-family: 'Newsreader';
-  src: url('../fonts/newsreader.woff2') format('woff2');
-  font-weight: 300 700; font-style: normal; font-display: swap;
+  font-family: 'Source Sans 3';
+  src: url('../fonts/source-sans-3-italic.woff2') format('woff2');
+  font-weight: 200 900; font-style: italic; font-display: swap;
 }
 @font-face {
-  font-family: 'Newsreader';
-  src: url('../fonts/newsreader-italic.woff2') format('woff2');
-  font-weight: 300 700; font-style: italic; font-display: swap;
+  font-family: 'Source Serif 4';
+  src: url('../fonts/source-serif-4.woff2') format('woff2');
+  font-weight: 200 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('../fonts/source-serif-4-italic.woff2') format('woff2');
+  font-weight: 200 900; font-style: italic; font-display: swap;
+}
+/* metric-matched fallbacks: no reflow when the web fonts swap in */
+@font-face {
+  font-family: 'Source Sans 3 Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
+  size-adjust: 91%; ascent-override: 110%; descent-override: 36%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Source Serif 4 Fallback'; src: local('Georgia'), local('Times New Roman');
+  size-adjust: 97%; ascent-override: 106%; descent-override: 34%; line-gap-override: 0%;
 }
 
 :root {
   color-scheme: light;
 
-  /* type */
-  --font-ui: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-read: 'Newsreader', 'Iowan Old Style', 'Charter', Georgia, serif;
+  /* type: one sans for every UI role and headline, one serif for long reading */
+  --font-ui: 'Source Sans 3', 'Source Sans 3 Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: var(--font-ui);
+  --font-read: 'Source Serif 4', 'Source Serif 4 Fallback', 'Iowan Old Style', Charter, Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
-  --fs-xs: 0.75rem; --fs-sm: 0.8125rem; --fs-md: 0.875rem; --fs-base: 1rem;
-  --fs-lg: 1.125rem; --fs-xl: 1.375rem; --fs-2xl: 1.75rem; --fs-3xl: 2.25rem;
-  --lh-tight: 1.25; --lh-ui: 1.4; --lh-read: 1.6;
+  /* fixed rem scale. Source Sans 3 has a small x-height (0.478 em), so UI steps sit a little
+     larger than a typical system scale: 13 / 14 / 15 / 16 / 19 / 23 / 30 / 40 px */
+  --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-md: 0.9375rem; --fs-base: 1rem;
+  --fs-lg: 1.1875rem; --fs-xl: 1.4375rem; --fs-2xl: 1.875rem; --fs-3xl: 2.5rem;
+  --lh-tight: 1.2; --lh-ui: 1.4; --lh-read: 1.65;
   --measure: 68ch;
+  /* weights are tokens so the dark theme can lighten them (see below) */
+  --fw-420: 420; --fw-450: 450; --fw-500: 500; --fw-550: 550; --fw-600: 600; --fw-650: 650; --fw-700: 700;
+  --read-weight: 400;
+  --track-ui: 0em; --track-head: -0.008em; --track-display: -0.018em; --track-caps: 0.07em;
 
   /* space (4px base) */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
   --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
 
-  /* radius */
-  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+  /* radius: signage corners, crisp not soft */
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-pill: 999px;
 
-  /* light: newsprint paper + ink-navy furniture + signal orange */
-  --bg: #f5f1e8;            /* page ground */
-  --surface: #fffdf8;        /* list rows, cards, reader */
-  --surface-sunk: #ece6da;   /* inputs, wells */
-  --surface-hover: #efe9dd;
-  --rail: #1c2331;           /* sidebar / bottom bar */
-  --rail-2: #252e40;         /* rail hover / selected */
-  --rail-text: #e9e4d8;
-  --rail-text-2: #a9b0c0;
-  --text: #1a1d24;
-  --text-2: #464b57;
-  --text-3: #5f6470;         /* >= 4.5:1 on --surface and --bg */
-  --border: #ddd6c8;
-  --border-strong: #c4bba9;
-  --border-input: #938a79;   /* form-control edge, >= 3:1 on --surface and --bg */
-  --accent: #c2410c;         /* signal orange, 5.2:1 on --surface */
-  --accent-hover: #a8380a;
-  --accent-text: #ffffff;
-  --accent-soft: #fbe6d8;
-  --accent-ink: #9a3412;     /* accent used as text on paper */
-  --ok: #157a3c;  --ok-soft: #dcf0e2;
-  --warn: #a15207; --warn-soft: #fbedd5;
-  --bad: #b42318; --bad-soft: #fbe1dd;
-  --info: #1f4fd1; --info-soft: #dee7fb;
-  --focus: #1f4fd1;
-  --focus-on-rail: #7aa2ff;  /* focus ring on ink-navy furniture, >= 3:1 on --rail */
-  --selection: #f8cfb4;
-  --scrim: rgb(20 22 28 / 0.45);
+  /* light, "day concourse": platform-grey ground, white timetable sheets, departure-yellow
+     furniture (rail, top bars, tab bar) and one station-blue for actions and selection */
+  --bg: #eff1f4; --surface: #ffffff; --surface-sunk: #e7eaed; --surface-hover: #f4f6f8;
+  --rail: #f7c61c; --rail-2: #e5b315; --rail-text: #171612; --rail-text-2: #4b3e1f; --rail-current: #14161a; --rail-current-text: #fdd343;
+  --text: #13161b; --text-2: #41454c; --text-3: #5b5f67; --border: #dde0e4; --border-strong: #c4c8cc; --border-input: #7b8187;
+  --accent: #1b4fc3; --accent-hover: #0e3daa; --accent-text: #ffffff; --accent-soft: #e2edff; --accent-ink: #1548bc;
+  --ok: #1d7339; --ok-soft: #dff6e2; --warn: #905211; --warn-soft: #ffedd3; --bad: #b32322; --bad-soft: #ffe7e4; --info: #00678a; --info-soft: #def2fc;
+  --focus: #1b4fc3; --focus-on-rail: #14161a; --selection: #fae180; --scrim: rgb(12 14 18 / 0.45);
+  --ink: #14161a; --ink-2: #282c30; --ink-text: #f0f2f4; --ink-text-2: #b3b8be;
+  --brand-tile: #14161a; --brand-ink: #f0f2f4; --brand-dot: #f7c61c;
 
-  --shadow-1: 0 1px 2px rgb(28 35 49 / 0.06), 0 1px 1px rgb(28 35 49 / 0.04);
-  --shadow-2: 0 4px 16px rgb(28 35 49 / 0.10), 0 1px 3px rgb(28 35 49 / 0.06);
-  --shadow-3: 0 16px 48px rgb(28 35 49 / 0.18), 0 4px 12px rgb(28 35 49 / 0.08);
+  --shadow-1: 0 1px 2px rgb(20 22 26 / 0.07), 0 1px 1px rgb(20 22 26 / 0.04);
+  --shadow-2: 0 4px 16px rgb(20 22 26 / 0.10), 0 1px 3px rgb(20 22 26 / 0.06);
+  --shadow-3: 0 16px 48px rgb(20 22 26 / 0.18), 0 4px 12px rgb(20 22 26 / 0.08);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 150ms; --dur-2: 220ms;
@@ -79,36 +85,45 @@
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* dark: night desk */
+/* dark, "night platform": the boards go dark and departure yellow becomes the light that
+   marks actions, the current view and unread stories. Its own palette, not an inversion. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #12151c; --surface: #181c25; --surface-sunk: #0f1218; --surface-hover: #1f2430;
-    --rail: #0b0e13; --rail-2: #1a1f2a; --rail-text: #e6e1d6; --rail-text-2: #9aa1b0;
-    --text: #ebe6dc; --text-2: #b9b5ac; --text-3: #9a978f;
-    --border: #2a303c; --border-strong: #3a4250; --border-input: #646d7e;
-    --accent: #f08a4b; --accent-hover: #f59e66; --accent-text: #1a0e06;
-    --accent-soft: #3a2316; --accent-ink: #f5a06c;
-    --ok: #4fbf7a; --ok-soft: #15301f; --warn: #e3a345; --warn-soft: #33260f;
-    --bad: #f07466; --bad-soft: #3a1714; --info: #7aa2ff; --info-soft: #17233f;
-    --focus: #7aa2ff; --selection: #5a3520; --scrim: rgb(0 0 0 / 0.6);
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-2: 0 4px 16px rgb(0 0 0 / 0.45);
-    --shadow-3: 0 16px 48px rgb(0 0 0 / 0.6);
+    --bg: #0f1113; --surface: #16181c; --surface-sunk: #0a0c0f; --surface-hover: #1f2225;
+    --rail: #07080a; --rail-2: #1c1e22; --rail-text: #e9ebee; --rail-text-2: #aaaeb4; --rail-current: #f7cd3a; --rail-current-text: #13110d;
+    --text: #e9ebee; --text-2: #bdc1c6; --text-3: #9da2a8; --border: #2b2e32; --border-strong: #41454a; --border-input: #70757c;
+    --accent: #f7cd3a; --accent-hover: #fddc5b; --accent-text: #13110d; --accent-soft: #372d0c; --accent-ink: #f8d14f;
+    --ok: #75d291; --ok-soft: #192f1f; --warn: #f2a866; --warn-soft: #3b2612; --bad: #fb817a; --bad-soft: #40201d; --info: #84c5e4; --info-soft: #152c37;
+    --focus: #7fb7ff; --focus-on-rail: #7fb7ff; --selection: #5d4b0c; --scrim: rgb(0 0 0 / 0.62);
+    --ink: #24272a; --ink-2: #35383d; --ink-text: #edeff1; --ink-text-2: #b3b8be;
+    --brand-tile: #f7cd3a; --brand-ink: #13110d; --brand-dot: #13110d;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
+    --shadow-2: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    --shadow-3: 0 16px 48px rgb(0 0 0 / 0.65), 0 4px 12px rgb(0 0 0 / 0.4);
+    /* type on a dark ground: light text halates and reads heavier, so every weight above
+       regular drops a step, small text opens up and the reading column gets more leading */
+    --fw-420: 400; --fw-450: 420; --fw-500: 480; --fw-550: 530; --fw-600: 580; --fw-650: 625; --fw-700: 670;
+    --track-ui: 0.008em; --track-head: -0.004em; --track-display: -0.012em;
+    --lh-read: 1.72; --read-weight: 380;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #12151c; --surface: #181c25; --surface-sunk: #0f1218; --surface-hover: #1f2430;
-  --rail: #0b0e13; --rail-2: #1a1f2a; --rail-text: #e6e1d6; --rail-text-2: #9aa1b0;
-  --text: #ebe6dc; --text-2: #b9b5ac; --text-3: #9a978f;
-  --border: #2a303c; --border-strong: #3a4250; --border-input: #646d7e;
-  --accent: #f08a4b; --accent-hover: #f59e66; --accent-text: #1a0e06;
-  --accent-soft: #3a2316; --accent-ink: #f5a06c;
-  --ok: #4fbf7a; --ok-soft: #15301f; --warn: #e3a345; --warn-soft: #33260f;
-  --bad: #f07466; --bad-soft: #3a1714; --info: #7aa2ff; --info-soft: #17233f;
-  --focus: #7aa2ff; --selection: #5a3520; --scrim: rgb(0 0 0 / 0.6);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.45);
-  --shadow-3: 0 16px 48px rgb(0 0 0 / 0.6);
+  --bg: #0f1113; --surface: #16181c; --surface-sunk: #0a0c0f; --surface-hover: #1f2225;
+  --rail: #07080a; --rail-2: #1c1e22; --rail-text: #e9ebee; --rail-text-2: #aaaeb4; --rail-current: #f7cd3a; --rail-current-text: #13110d;
+  --text: #e9ebee; --text-2: #bdc1c6; --text-3: #9da2a8; --border: #2b2e32; --border-strong: #41454a; --border-input: #70757c;
+  --accent: #f7cd3a; --accent-hover: #fddc5b; --accent-text: #13110d; --accent-soft: #372d0c; --accent-ink: #f8d14f;
+  --ok: #75d291; --ok-soft: #192f1f; --warn: #f2a866; --warn-soft: #3b2612; --bad: #fb817a; --bad-soft: #40201d; --info: #84c5e4; --info-soft: #152c37;
+  --focus: #7fb7ff; --focus-on-rail: #7fb7ff; --selection: #5d4b0c; --scrim: rgb(0 0 0 / 0.62);
+  --ink: #24272a; --ink-2: #35383d; --ink-text: #edeff1; --ink-text-2: #b3b8be;
+  --brand-tile: #f7cd3a; --brand-ink: #13110d; --brand-dot: #13110d;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-3: 0 16px 48px rgb(0 0 0 / 0.65), 0 4px 12px rgb(0 0 0 / 0.4);
+  /* type on a dark ground: light text halates and reads heavier, so every weight above
+     regular drops a step, small text opens up and the reading column gets more leading */
+  --fw-420: 400; --fw-450: 420; --fw-500: 480; --fw-550: 530; --fw-600: 580; --fw-650: 625; --fw-700: 670;
+  --track-ui: 0.008em; --track-head: -0.004em; --track-display: -0.012em;
+  --lh-read: 1.72; --read-weight: 380;
 }

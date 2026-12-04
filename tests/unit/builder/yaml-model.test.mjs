@@ -28,7 +28,7 @@ test('feeds.yaml round-trips: load -> toYaml -> load is deep-equal', () => {
 
 test('toYaml writes a comment header, flow tags and quoted collect_time', () => {
   const out = M.toYaml(M.fromYaml(feedsText).config);
-  assert.match(out, /^# SignalDesk subscriptions/);
+  assert.match(out, /^# SignalNews subscriptions/);
   assert.match(out, /collect_time: "04:00"/);
   assert.match(out, /tags: \[world, us\]/);
   assert.match(out, /channel: "@veritasium"/);
@@ -165,4 +165,12 @@ test('resolvePath maps validator paths back to model ids', () => {
   assert.equal(M.resolvePath(cfg, 'folders[0]').id, cfg.folders[0]._id);
   assert.equal(M.resolvePath(cfg, 'folders[99].name').kind, 'folders');
   assert.equal(M.resolvePath(cfg, ''), null);
+});
+
+test('settings.gtm_id round-trips through the builder model', () => {
+  const { config } = M.fromYaml('settings:\n  gtm_id: GTM-TWFCLVQK\nfolders: []\n');
+  assert.equal(config.settings.gtm_id, 'GTM-TWFCLVQK');
+  const out = M.toYaml(config);
+  assert.match(out, /gtm_id: GTM-TWFCLVQK/);
+  assert.equal(yaml.load(out).settings.gtm_id, 'GTM-TWFCLVQK');
 });

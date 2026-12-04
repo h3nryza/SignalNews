@@ -1,11 +1,21 @@
 # Known problems
 
-Issues that affect what SignalDesk can collect or do, why they happen, and what to
+Issues that affect what SignalNews can collect or do, why they happen, and what to
 do about them. Fixed items move to the bottom with the date they were fixed.
 
 Last reviewed: 4 December 2026.
 
 ## Open
+
+### The old site address stopped working after the rename
+
+The repository was renamed from `Claude_SignalDesk` to `SignalNews`. GitHub
+redirects the repository URL, but not GitHub Pages project sites, so
+`https://h3nryza.github.io/Claude_SignalDesk/` now returns 404. Use
+https://h3nryza.github.io/SignalNews/ and reinstall the app from there if you
+installed it on a phone. Read and starred state carries over (same browser origin).
+The old container image `ghcr.io/h3nryza/signaldesk` is no longer updated; pull
+`ghcr.io/h3nryza/signalnews` instead.
 
 ### Sites that block automated readers
 
@@ -66,15 +76,15 @@ comments you wrote by hand are replaced with the builder's own section comments.
 ### Container image is private until you change it
 
 GitHub publishes new container packages as private. To let others pull
-`ghcr.io/h3nryza/signaldesk` without logging in: GitHub → Packages →
-signaldesk → Package settings → Change visibility → Public. GitHub's API cannot
+`ghcr.io/h3nryza/signalnews` without logging in: GitHub → Packages →
+signalnews → Package settings → Change visibility → Public. GitHub's API cannot
 change this setting.
 
 ### Self-hosted API is open unless you set tokens
 
 On a container, `GET /api/config` (your subscription list) is readable by anyone
 who can reach the port, and `/api/sync` is open until `SYNC_TOKEN` is set. Set
-`SYNC_TOKEN` and `ADMIN_TOKEN` in `docker-compose.yml`, or keep the container on
+`SYNC_TOKEN` and `ADMIN_TOKEN` in `.env` (copy `.env.example`), or keep the container on
 a private network.
 
 ### Credibility signals are heuristics

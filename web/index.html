@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SignalDesk</title>
+  <script type="module" src="js/analytics.js"></script>
+  <title>SignalNews</title>
   <meta name="description" content="Your read-only news desk: news, video and podcasts from one YAML file, with coverage and credibility signals.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#1c2331" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7c61c" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#07080a" media="(prefers-color-scheme: dark)">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/app.css">
@@ -29,8 +29,8 @@
     <!-- Rail: views, saved searches, folders, tags. On phones it becomes the Feeds page. -->
     <nav class="rail" id="rail" aria-label="Feeds and views">
       <div class="rail__brand">
-        <svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brandmark__bg"/><path class="brandmark__ink" d="M8 10h11M8 15.5h16M8 21h12"/><circle class="brandmark__dot" cx="24" cy="10" r="3"/></svg>
-        <span class="rail__title" id="app-title">SignalDesk</span>
+        <svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="brandmark__bg"/><path class="brandmark__ink" d="M9 9.5v13M13.5 11h9.5M13.5 16h6.5M13.5 21h9.5"/><circle class="brandmark__dot" cx="23.5" cy="16" r="2.25"/></svg>
+        <span class="rail__title" id="app-title">SignalNews</span>
         <button class="rail__toggle" type="button" data-action="rail-toggle" id="rail-toggle" aria-controls="rail" aria-expanded="true" aria-label="Collapse sidebar" data-tip="Collapse sidebar ( [ )"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sidebar"/></svg></button>
       </div>
       <ul class="rail__quick only-phone" aria-label="Shortcuts">
@@ -47,6 +47,7 @@
       <div class="rail__foot">
         <div class="mini-slot" id="mini-slot-rail"></div>
         <div class="rail__links">
+          <button class="rail__link" type="button" data-theme-toggle data-tip="Theme" aria-label="Theme"><svg class="icon theme-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg><span class="rail__link-label theme-btn__label">Theme</span></button>
           <button class="rail__link" type="button" data-action="settings" data-tip="Settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings"/></svg><span class="rail__link-label">Settings</span><span class="sync-dot" id="sync-dot-rail" hidden></span></button>
         </div>
       </div>
@@ -66,6 +67,7 @@
           <div class="list-head__actions">
             <button class="icon-btn" type="button" data-action="mark-all-read" id="btn-mark-all" title="Mark all as read (Shift+A)" aria-label="Mark all in this view as read"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check-all"/></svg></button>
             <button class="icon-btn only-touchless" type="button" data-action="refresh" title="Check for new stories" aria-label="Check for new stories"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg></button>
+            <button class="icon-btn only-phone" type="button" data-theme-toggle aria-label="Theme"><svg class="icon theme-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg></button>
             <button class="icon-btn only-phone" type="button" data-action="settings" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings"/></svg><span class="sync-dot" id="sync-dot-phone" hidden></span></button>
           </div>
         </div>

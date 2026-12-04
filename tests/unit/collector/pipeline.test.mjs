@@ -72,7 +72,7 @@ const readJson = async (f) => JSON.parse(await fs.readFile(f, 'utf8'));
 const allItems = async (dir) => (await Promise.all((await fs.readdir(path.join(dir, 'items'))).map((f) => readJson(path.join(dir, 'items', f))))).flatMap((s) => s.items);
 
 test('end to end: valid data tree, per-source isolation, rules, content, dedupe on re-run', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signaldesk-e2e-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signalnews-e2e-'));
   try {
     const r1 = await run(dir);
     const index = await readJson(path.join(dir, 'index.json'));
@@ -172,7 +172,7 @@ test('end to end: valid data tree, per-source isolation, rules, content, dedupe 
 });
 
 test('--only restricts the run; unknown source id throws', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signaldesk-only-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signalnews-only-'));
   try {
     const { config } = parseConfigText(YAML);
     const calls = [];
@@ -184,7 +184,7 @@ test('--only restricts the run; unknown source id throws', async () => {
 });
 
 test('transcripts: fetched for new videos only, stored in the content shard', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signaldesk-tr-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signalnews-tr-'));
   try {
     const yaml = YAML.replace('channel: UCHnyfMqiRRG1u-2MsSQLbXA', 'channel: UCHnyfMqiRRG1u-2MsSQLbXA\n        transcripts: true');
     const { config } = parseConfigText(yaml);
@@ -207,7 +207,7 @@ test('transcripts: fetched for new videos only, stored in the content shard', as
 });
 
 test('full_text: article page is fetched for new items and stored sanitised', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signaldesk-ft-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signalnews-ft-'));
   try {
     const yaml = `
 folders:
@@ -230,7 +230,7 @@ folders:
 });
 
 test('same URL in two sources keeps both items with distinct ids', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signaldesk-dup-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'signalnews-dup-'));
   try {
     const yaml = `
 folders:

@@ -1,0 +1,2 @@
+# Trivy ignore list. Add an entry only with a reason and an expiry (exp:YYYY-MM-DD).
+# Currently empty: the image, lockfile and Dockerfile scan clean at CRITICAL and HIGH.

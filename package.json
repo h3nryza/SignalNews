@@ -1,5 +1,5 @@
 {
-  "name": "signaldesk",
+  "name": "signalnews",
   "version": "1.0.0",
   "description": "Read-only, YAML-configured news, video and podcast reader that runs on GitHub Pages or as a container.",
   "type": "module",

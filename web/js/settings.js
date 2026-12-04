@@ -6,6 +6,54 @@ import { getIndex, sourcesById } from './data.js';
 import { syncMeta, onSync, syncNow, configure, disconnectGist, exportState, importState, detectContainer, isSyncing, syncEnabled } from './sync.js';
 import { agoPhrase, longDateTime } from './lib/dates.js';
 import { isTranscriptNoise } from './parts.js';
+import { OBSIDIAN_VAULT_KEY, OBSIDIAN_FOLDER_KEY, OBSIDIAN_ASKED_KEY, OBSIDIAN_DEFAULT_FOLDER } from './lib/share.js';
+import { ANALYTICS_OFF_KEY, parseAnalyticsMeta, analyticsState } from './lib/analytics-gate.js';
+
+const ls = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* private mode */ } },
+};
+
+function analyticsInfo() {
+  const cfg = parseAnalyticsMeta(document.querySelector('meta[name="signalnews-analytics"]')?.content);
+  return analyticsState({ hostname: location.hostname, host: cfg?.host, id: cfg?.id, optedOut: ls.get(ANALYTICS_OFF_KEY) === '1', gpc: navigator.globalPrivacyControl });
+}
+
+function privacyBlock() {
+  const st = analyticsInfo();
+  const hint = {
+    on: 'Sends anonymous page views to the site owner’s Google Tag Manager. Turned off automatically when your browser sends Global Privacy Control. Takes effect on the next page load.',
+    off: 'Off. Nothing is sent. Takes effect on the next page load.',
+    gpc: 'Off automatically: your browser sends Global Privacy Control.',
+    'other-host': 'Not active here: usage statistics only run on the owner’s published site.',
+    unconfigured: 'Not active: this site has no analytics tag configured.',
+  }[st];
+  const disabled = st === 'gpc' || st === 'other-host' || st === 'unconfigured';
+  return html`<label class="switch-row" for="set-analytics">
+    <span class="switch-row__text"><span class="switch-row__label">Usage statistics</span><span class="switch-row__hint">${hint}</span></span>
+    <input class="switch" type="checkbox" role="switch" id="set-analytics" data-analytics ${st === 'on' ? raw('checked') : ''} ${disabled ? raw('disabled') : ''}>
+  </label>`;
+}
+
+function integrationsBlock() {
+  const folder = ls.get(OBSIDIAN_FOLDER_KEY);
+  return html`<div class="sync-card">
+    <h4 class="sync-card__h">${icon('i-obsidian', 'icon--sm')}Obsidian</h4>
+    <p class="sync-card__text">Used by “Obsidian” in the share sheet. Both are kept only in this browser.</p>
+    <form class="inline-form" data-form="obsidian">
+      <label class="label" for="obs-vault">Vault name <span class="label__sub">empty uses the vault you opened last</span></label>
+      <input class="input" id="obs-vault" type="text" autocomplete="off" spellcheck="false" value="${ls.get(OBSIDIAN_VAULT_KEY) || ''}" placeholder="My Vault">
+      <label class="label" for="obs-folder">Folder</label>
+      <div class="inline-form__row"><input class="input" id="obs-folder" type="text" autocomplete="off" spellcheck="false" value="${folder === null ? OBSIDIAN_DEFAULT_FOLDER : folder}" placeholder="${OBSIDIAN_DEFAULT_FOLDER}"><button class="btn" type="submit">Save</button></div>
+    </form>
+  </div>
+  <div class="sync-card">
+    <h4 class="sync-card__h">${icon('i-notion', 'icon--sm')}Notion</h4>
+    <p class="sync-card__text">${syncMeta().containerInfo?.notion ? 'This server is connected to a Notion database. “Save to Notion” in the share sheet adds the story straight to it.' : 'Notion does not allow saving from a browser, so “Notion” in the share sheet copies the story as Markdown and opens a new page: paste it in. Running your own server can connect a database for one-tap saving.'}</p>
+  </div>`;
+}
+
 
 let app;
 let section = null;
@@ -54,7 +102,7 @@ function syncBlock() {
     ${syncEnabled() ? html`<button class="btn btn--sm" type="button" data-set="sync-now" ${busy ? raw('aria-busy="true" disabled') : ''}>${icon('i-refresh', 'icon--sm')}${busy ? 'Syncing…' : 'Sync now'}</button>` : ''}
 
     <div class="sync-card">
-      <h4 class="sync-card__h">${icon('i-monitor', 'icon--sm')}Your SignalDesk server</h4>
+      <h4 class="sync-card__h">${icon('i-monitor', 'icon--sm')}Your SignalNews server</h4>
       ${m.container === null ? html`<p class="hint">Checking for a server…</p>`
         : m.container ? html`
           <p class="sync-card__text">Detected. State syncs automatically through <code>api/sync</code> on this server.</p>
@@ -72,7 +120,7 @@ function syncBlock() {
         <p class="sync-card__text">Connected${m.gistLogin ? html` as <strong>${m.gistLogin}</strong>` : ''}. State is stored in a private gist named <code>signaldesk-sync.json</code>.</p>
         <button class="btn btn--sm btn--danger" type="button" data-set="gist-off">Disconnect</button>`
       : html`
-        <p class="sync-card__text">Works anywhere, including GitHub Pages. Create a <a href="https://github.com/settings/tokens/new?scopes=gist&description=SignalDesk%20sync" target="_blank" rel="noopener noreferrer">classic token with only the <code>gist</code> scope</a>, then paste it here. The token is stored only in this browser and sent only to api.github.com.</p>
+        <p class="sync-card__text">Works anywhere, including GitHub Pages. Create a <a href="https://github.com/settings/tokens/new?scopes=gist&description=SignalNews%20sync" target="_blank" rel="noopener noreferrer">classic token with only the <code>gist</code> scope</a>, then paste it here. The token is stored only in this browser and sent only to api.github.com.</p>
         <form class="inline-form" data-form="gist">
           <label class="label" for="gist-token">GitHub token</label>
           <div class="inline-form__row"><input class="input" id="gist-token" type="password" autocomplete="off" placeholder="ghp_…" required spellcheck="false"><button class="btn btn--primary" type="submit">Connect</button></div>
@@ -112,7 +160,7 @@ function dataBlock() {
 
 function settingsHTML() {
   const pr = store.prefs();
-  const nav = [['appearance', 'Appearance'], ['reading', 'Reading'], ['sync', 'Sync'], ['data', 'Collection'], ['help', 'Help']];
+  const nav = [['appearance', 'Appearance'], ['reading', 'Reading'], ['sync', 'Sync'], ['integrations', 'Integrations'], ['privacy', 'Privacy'], ['data', 'Collection'], ['help', 'Help']];
   return html`<div class="settings">
     ${sheetHead('dlg-settings-title', 'Settings')}
     <nav class="settings__nav edge-fade" aria-label="Settings sections">${nav.map(([k, l]) => html`<a href="#set-${k}" data-jump="${k}">${l}</a>`)}</nav>
@@ -133,6 +181,14 @@ function settingsHTML() {
         <h3 class="set-sec__h" id="set-sync-h">Sync across devices</h3>
         <p class="set-sec__lead">Read state, stars, read-later, your tags, saved searches and these settings. Syncs when the app opens, when you come back to it, and a few seconds after changes.</p>
         ${syncBlock()}
+      </section>
+      <section class="set-sec" id="set-integrations" aria-labelledby="set-integrations-h">
+        <h3 class="set-sec__h" id="set-integrations-h">Integrations</h3>
+        ${integrationsBlock()}
+      </section>
+      <section class="set-sec" id="set-privacy" aria-labelledby="set-privacy-h">
+        <h3 class="set-sec__h" id="set-privacy-h">Privacy</h3>
+        ${privacyBlock()}
       </section>
       <section class="set-sec" id="set-data" aria-labelledby="set-data-h">
         <h3 class="set-sec__h" id="set-data-h">Collection</h3>
@@ -196,6 +252,11 @@ function onClick(e) {
 
 async function onChange(e) {
   const t = e.target;
+  if (t.dataset.analytics !== undefined) {
+    if (t.checked) ls.del(ANALYTICS_OFF_KEY); else ls.set(ANALYTICS_OFF_KEY, '1');
+    toast(t.checked ? 'Usage statistics on from the next page load' : 'Usage statistics off from the next page load');
+    return;
+  }
   if (t.dataset.prefBool) {
     store.setPrefs({ [t.dataset.prefBool]: t.checked });
     if (t.dataset.prefBool === 'container') configure({ containerOff: !t.checked });
@@ -219,6 +280,13 @@ async function onSubmit(e) {
   const f = e.target.closest('[data-form]');
   if (!f) return;
   e.preventDefault();
+  if (f.dataset.form === 'obsidian') {
+    ls.set(OBSIDIAN_VAULT_KEY, f.querySelector('#obs-vault').value.trim());
+    ls.set(OBSIDIAN_FOLDER_KEY, f.querySelector('#obs-folder').value.trim());
+    ls.set(OBSIDIAN_ASKED_KEY, '1');
+    toast('Obsidian settings saved');
+    return;
+  }
   if (f.dataset.form === 'container-token') {
     configure({ containerToken: f.querySelector('input').value.trim() });
     await syncNow({ reason: 'token' });

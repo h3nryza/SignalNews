@@ -438,7 +438,7 @@ for (const key of [...byDay.keys()].sort().reverse()) {
 }
 
 // abstract duotone thumbnails for sample articles (dev only)
-const PALETTES = [['#1c2331', '#c2410c'], ['#29435c', '#e9c46a'], ['#2f3e46', '#84a98c'], ['#3d2c2e', '#d4a373'], ['#14213d', '#8ecae6'], ['#3a3042', '#f4a261']];
+const PALETTES = [['#1d2b3a', '#7f9fc2'], ['#29435c', '#e9c46a'], ['#2f3e46', '#84a98c'], ['#3b3f45', '#c9ced6'], ['#14213d', '#8ecae6'], ['#2e2a35', '#b3a9d4']];
 for (let i = 1; i <= 12; i++) {
   const [a, b] = PALETTES[i % PALETTES.length];
   const r = mulberry32(i * 77);
@@ -451,10 +451,10 @@ for (const it of items) for (const t of it.tags) tagCounts.set(t, (tagCounts.get
 const index = {
   version: 1,
   generatedAt: NOW.toISOString(),
-  title: 'SignalDesk',
+  title: 'SignalNews',
   retentionDays: DAYS <= 30 ? 30 : 90,
-  siteUrl: 'https://h3nryza.github.io/Claude_SignalDesk/',
-  repo: 'h3nryza/Claude_SignalDesk',
+  siteUrl: 'https://h3nryza.github.io/SignalNews/',
+  repo: 'h3nryza/SignalNews',
   days,
   folders: folderTree,
   sources: sources.map(({ _aggregator, _host, ...s }) => s),

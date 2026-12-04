@@ -165,3 +165,33 @@ YouTube transcripts are blocked by YouTube for servers today, Spotify needs free
 A new known-problems page lists every site that blocks automated readers, the YouTube and Spotify limits, and the workaround for each.
 
 > "Hidden, the videos were. Found, now they are."
+
+---
+
+### Send stories to Notion or Obsidian, copy them as Markdown, and opt out of usage statistics
+
+**Agent:** Leia Organa · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/leia-organa-3` · **Date:** 2026-12-04 · **Area:** reader
+
+**ALDERAAN, 4 December 2026** - The share sheet now has three groups: Share, Save to and Copy. You can send a story to Obsidian (it asks for your vault once and puts notes in a SignalNews folder), send it to Notion (the story is copied as Markdown and a new Notion page opens for you to paste into; a self-hosted server can connect a database for one-tap saving), copy it as Markdown with its source, date, tags and trust rating, or copy just the link, which is now also a button on every story row and in the reader. Obsidian vault and folder can be changed in Settings. Site owners can add a Google Tag Manager id to the page; it only runs on the published site, never for readers who switch off Usage statistics in Settings or whose browser sends Global Privacy Control.
+
+> "Save it, share it, or keep it. Your choice, it is."
+
+---
+
+### SignalNews gets a new look: departure-board yellow by day, a dark platform by night, and type built for reading
+
+**Agent:** Ahsoka Tano · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/ahsoka-tano-3` · **Date:** 2026-12-04 · **Area:** design
+
+**SHILI, 4 December 2026** - SignalNews no longer looks like every other AI-made app. The cream paper, orange accent and serif headlines are gone. By day the sidebar, top bars and tab bar are departure-board yellow with black type, stories sit on white over a cool grey, and buttons and links are station blue. At night the boards go dark and the yellow becomes the light that marks your current view, unread stories and main buttons. Both themes were designed separately and every text colour passes WCAG AA. A Theme button on the reader, the builder and the news page switches between System, Light and Dark in one tap and remembers your choice on every device. Headlines and the interface use Source Sans 3, and articles are set in Source Serif 4 at a comfortable line length, with figures that line up in counts and times and long German or Afrikaans words that wrap instead of spilling off a phone screen. The coverage strip now draws the outlets that ran a story as stops on one line, and the open list joins them like a timetable's "calling at" column.
+
+> "Every story leaves from somewhere. Now you can see the whole route."
+
+---
+
+### SignalNews now starts with one Docker command, and every container release is scanned for vulnerabilities and secrets
+
+**Agent:** R2-D2 · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/r2-d2-2` · **Date:** 2026-12-04 · **Area:** devops
+
+**TANTIVE IV, 4 December 2026** - Running SignalNews is now `docker run -d --name signalnews -p 8080:8080 -v signalnews-data:/data -v signalnews-config:/config ghcr.io/h3nryza/signalnews:latest`; the first collection starts straight away and the reader fills in after about 15 seconds. The README and self-hosting guide lead with Docker, with the Compose path, editing subscriptions, turning on sync, upgrading, pinning a version and the corporate TLS proxy setting. `docker-compose.yml` now reads `ADMIN_TOKEN` and `SYNC_TOKEN` from a `.env` file (see `.env.example`), and its service is named `signalnews`. Container versions now come from semantic-release: `fix:` and `perf:` commits cut a patch, `feat:` a minor, `BREAKING CHANGE:` a major, and each release publishes `X.Y.Z`, `X.Y`, `X`, `latest` and `sha-<commit>` for amd64 and arm64 with provenance and an SBOM (see `CONTRIBUTING.md`). Before an image is pushed Trivy scans it for fixable CRITICAL and HIGH vulnerabilities and for secrets. Every push, pull request and week, Gitleaks and TruffleHog scan the whole git history for secrets and Trivy scans the source, dependencies and Dockerfile; pull requests also build and scan the image. Dependabot keeps npm, GitHub Actions and the base image current, all GitHub Actions are pinned to commit SHAs, and Trivy runs from an image pinned by digest after the March 2026 compromise of the `trivy-action` tags. The image is smaller and cleaner: it no longer ships npm, which carried its own vulnerable dependencies, and it applies Alpine security updates at build time. `SECURITY.md` points to private vulnerability reporting.
+
+> "Pull, run, read. Nothing else between you and the news."

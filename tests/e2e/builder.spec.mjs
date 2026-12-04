@@ -42,7 +42,7 @@ test.describe('builder', () => {
 
   test('nav links are labelled Reader, Builder and News', async ({ page }) => {
     await openBuilder(page);
-    const nav = page.getByRole('navigation', { name: 'SignalDesk pages' });
+    const nav = page.getByRole('navigation', { name: 'SignalNews pages' });
     await expect(nav.getByRole('link')).toHaveText(['Reader', 'Builder', 'News']);
     await expect(nav.getByRole('link', { name: 'Builder' })).toHaveAttribute('aria-current', 'page');
   });

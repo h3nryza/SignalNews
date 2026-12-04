@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Builder - SignalDesk</title>
-<meta name="description" content="Build your SignalDesk subscriptions visually and get a feeds.yaml to commit. Import OPML from Feedly or Inoreader.">
+  <script type="module" src="js/analytics.js"></script>
+<title>Builder - SignalNews</title>
+<meta name="description" content="Build your SignalNews subscriptions visually and get a feeds.yaml to commit. Import OPML from Feedly or Inoreader.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#1c2331" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7c61c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07080a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/builder.css">
@@ -74,17 +76,18 @@
 
 <header class="topbar">
   <div class="topbar__inner">
-    <a class="brand" href="index.html" aria-label="SignalDesk reader">
-      <svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brandmark__bg"/><path class="brandmark__ink" d="M8 10h11M8 15.5h16M8 21h12"/><circle class="brandmark__dot" cx="24" cy="10" r="3"/></svg>
-      <span class="brand__name">SignalDesk</span>
+    <a class="brand" href="index.html" aria-label="SignalNews reader">
+      <svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="brandmark__bg"/><path class="brandmark__ink" d="M9 9.5v13M13.5 11h9.5M13.5 16h6.5M13.5 21h9.5"/><circle class="brandmark__dot" cx="23.5" cy="16" r="2.25"/></svg>
+      <span class="brand__name">SignalNews</span>
     </a>
     <h1 class="topbar__title">Builder</h1>
     <div class="topbar__tools">
       <button class="icon-btn" id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
       <button class="icon-btn" id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      <button class="icon-btn topbar__theme" id="theme-btn" type="button" data-theme-toggle aria-label="Theme"><svg class="icon theme-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg></button>
       <button class="btn btn--ghost topbar__start" id="start-btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span class="btn__label">Start or import</span></button>
     </div>
-    <nav class="topbar__nav" aria-label="SignalDesk pages">
+    <nav class="topbar__nav" aria-label="SignalNews pages">
       <a href="index.html">Reader</a>
       <a href="builder.html" aria-current="page">Builder</a>
       <a href="news.html">News</a>

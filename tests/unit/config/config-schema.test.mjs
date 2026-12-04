@@ -149,3 +149,14 @@ test('YAML syntax errors are reported, not thrown', () => {
   assert.equal(r.config, null);
   assert.match(r.errors[0].message, /YAML syntax error/);
 });
+
+test('settings.gtm_id is optional and validated', () => {
+  const v = (settings) => validateConfig({ settings, folders: [] });
+  const absent = v({});
+  assert.equal(absent.config.settings.gtm_id, undefined);
+  assert.ok(!absent.errors.some((e) => e.path === 'settings.gtm_id'));
+  assert.ok(!absent.warnings.some((w) => w.path === 'settings.gtm_id'));
+  assert.equal(v({ gtm_id: 'GTM-TWFCLVQK' }).config.settings.gtm_id, 'GTM-TWFCLVQK');
+  assert.equal(v({ gtm_id: 'G-ABC123XYZ' }).config.settings.gtm_id, 'G-ABC123XYZ');
+  for (const bad of ['gtm-abc123', 'UA-1234-1', 'GTM-1', 42, 'GTM-abcd']) assert.ok(v({ gtm_id: bad }).errors.some((e) => e.path === 'settings.gtm_id'), String(bad));
+});

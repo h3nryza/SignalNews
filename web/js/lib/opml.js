@@ -125,7 +125,7 @@ export function toOpml(config) {
 
 export function toOpmlWithStats(config) {
   let exported = 0; let skipped = 0;
-  const title = config?.settings?.title || 'SignalDesk subscriptions';
+  const title = config?.settings?.title || 'SignalNews subscriptions';
   const lines = [];
   const walk = (folders, depth) => {
     const pad = '  '.repeat(depth);

@@ -217,6 +217,8 @@ const REWRITES = [
   [/\b(?:a\s+)?project news board\b/gi, 'a What’s new page'],
   [/\bnews board\b/gi, 'What’s new page'],
   [/\bnewsletter issue\b/gi, 'weekly digest'],
+  // The product was renamed SignalDesk -> SignalNews; old log entries keep the old name.
+  [/\bSignalDesk\b/g, 'SignalNews'],
 ];
 
 function rewrite(s) {
@@ -378,7 +380,7 @@ function fmtRange(start, end) {
 }
 
 export function weekTitle(week) {
-  return `SignalDesk weekly digest — week of ${fmtDate(week.start)}`;
+  return `SignalNews weekly digest — week of ${fmtDate(week.start)}`;
 }
 
 function list(items) {

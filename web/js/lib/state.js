@@ -1,4 +1,4 @@
-// SignalDesk client state model + merge (architecture.md section 6).
+// SignalNews client state model + merge (architecture.md section 6).
 // Pure: no DOM, no storage. Imported by the reader app and by server/index.mjs.
 //
 // Shape:

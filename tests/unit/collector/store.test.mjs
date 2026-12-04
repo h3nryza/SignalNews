@@ -7,7 +7,7 @@ import { loadPrevious, mergeItem, pruneItems, shardItems, writeData } from '../.
 
 const mk = (id, published, over = {}) => ({ id, sourceId: 's', title: id, url: `https://a.test/${id}`, published, fetched: '2026-12-04T04:00:00Z', hasContent: false, hasTranscript: false, image: null, ...over });
 const now = new Date('2026-12-04T04:00:00Z');
-const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), 'signaldesk-store-'));
+const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), 'signalnews-store-'));
 
 test('mergeItem keeps the earliest fetched and preserves content flags', () => {
   const prev = mk('a', '2026-12-01T00:00:00Z', { fetched: '2026-12-01T05:00:00Z', hasContent: true, hasTranscript: true, image: 'https://i/1.jpg' });

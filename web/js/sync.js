@@ -50,7 +50,7 @@ export async function detectContainer() {
     if (!res.ok) { saveMeta({ container: false }); return false; }
     const j = await res.json();
     const ok = !!(j && (j.mode === 'container' || j.ok));
-    saveMeta({ container: ok, containerInfo: { lastCollect: j.lastCollect || null, nextCollect: j.nextCollect || null } });
+    saveMeta({ container: ok, containerInfo: { lastCollect: j.lastCollect || null, nextCollect: j.nextCollect || null, notion: j.notion === true } });
     return ok;
   } catch {
     saveMeta({ container: false });
@@ -59,7 +59,7 @@ export async function detectContainer() {
 }
 
 // ---------- container ----------
-function containerHeaders() {
+export function containerHeaders() {
   const h = { accept: 'application/json', 'content-type': 'application/json' };
   if (meta.containerToken) h.authorization = `Bearer ${meta.containerToken}`;
   return h;
@@ -106,7 +106,7 @@ async function findOrCreateGist() {
   }
   const created = await ghCheck(await gh('/gists', {
     method: 'POST',
-    body: JSON.stringify({ description: 'SignalDesk reader state (read, starred, tags). Managed by the app.', public: false, files: { [GIST_FILE]: { content: JSON.stringify(normalizeState(store.state)) } } }),
+    body: JSON.stringify({ description: 'SignalNews reader state (read, starred, tags). Managed by the app.', public: false, files: { [GIST_FILE]: { content: JSON.stringify(normalizeState(store.state)) } } }),
   }));
   saveMeta({ gistId: created.id, gistLogin: created.owner?.login || '' });
   return created;
@@ -171,7 +171,7 @@ export function exportState() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const d = new Date();
-  a.download = `signaldesk-state-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  a.download = `signalnews-state-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -181,7 +181,7 @@ export async function importState(file) {
   const text = await file.text();
   let parsed;
   try { parsed = JSON.parse(text); } catch { throw new Error('That file is not valid JSON.'); }
-  if (!parsed || typeof parsed !== 'object' || (!parsed.read && !parsed.starred && !parsed.v)) throw new Error('That file does not look like a SignalDesk state export.');
+  if (!parsed || typeof parsed !== 'object' || (!parsed.read && !parsed.starred && !parsed.v)) throw new Error('That file does not look like a SignalNews state export.');
   const before = JSON.stringify(store.state);
   store.merge(parsed);
   return JSON.stringify(store.state) !== before;

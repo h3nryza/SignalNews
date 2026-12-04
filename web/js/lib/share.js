@@ -13,20 +13,36 @@ export function normalizeInstance(input) {
   return s;
 }
 
-export const SHARE_TARGETS = [
-  { id: 'x', label: 'X', icon: 'i-xlogo' },
-  { id: 'bluesky', label: 'Bluesky', icon: 'i-bluesky' },
-  { id: 'mastodon', label: 'Mastodon', icon: 'i-mastodon' },
-  { id: 'linkedin', label: 'LinkedIn', icon: 'i-linkedin' },
-  { id: 'facebook', label: 'Facebook', icon: 'i-facebook' },
-  { id: 'reddit', label: 'Reddit', icon: 'i-reddit' },
-  { id: 'hackernews', label: 'Hacker News', icon: 'i-hn' },
-  { id: 'whatsapp', label: 'WhatsApp', icon: 'i-whatsapp' },
-  { id: 'telegram', label: 'Telegram', icon: 'i-telegram' },
-  { id: 'email', label: 'Email', icon: 'i-mail' },
-  { id: 'medium', label: 'Medium', icon: 'i-medium' },
-  { id: 'copy', label: 'Copy link', icon: 'i-link' },
+export const SHARE_GROUPS = [
+  { id: 'share', label: 'Share' },
+  { id: 'save', label: 'Save to' },
+  { id: 'copy', label: 'Copy' },
 ];
+
+export const SHARE_TARGETS = [
+  { id: 'x', label: 'X', icon: 'i-xlogo', group: 'share' },
+  { id: 'facebook', label: 'Facebook', icon: 'i-facebook', group: 'share' },
+  { id: 'linkedin', label: 'LinkedIn', icon: 'i-linkedin', group: 'share' },
+  { id: 'reddit', label: 'Reddit', icon: 'i-reddit', group: 'share' },
+  { id: 'whatsapp', label: 'WhatsApp', icon: 'i-whatsapp', group: 'share' },
+  { id: 'telegram', label: 'Telegram', icon: 'i-telegram', group: 'share' },
+  { id: 'bluesky', label: 'Bluesky', icon: 'i-bluesky', group: 'share' },
+  { id: 'mastodon', label: 'Mastodon', icon: 'i-mastodon', group: 'share' },
+  { id: 'email', label: 'Email', icon: 'i-mail', group: 'share' },
+  { id: 'hackernews', label: 'Hacker News', icon: 'i-hn', group: 'share' },
+  { id: 'medium', label: 'Medium', icon: 'i-medium', group: 'share' },
+  { id: 'notion', label: 'Notion', icon: 'i-notion', group: 'save' },
+  { id: 'obsidian', label: 'Obsidian', icon: 'i-obsidian', group: 'save' },
+  { id: 'copy', label: 'Copy link', icon: 'i-link', group: 'copy' },
+  { id: 'markdown', label: 'Copy as Markdown', icon: 'i-markdown', group: 'copy' },
+];
+
+export const OBSIDIAN_VAULT_KEY = 'signaldesk:obsidian:vault';
+export const OBSIDIAN_FOLDER_KEY = 'signaldesk:obsidian:folder';
+export const OBSIDIAN_ASKED_KEY = 'signaldesk:obsidian:asked';
+export const NOTION_NEW_URL = 'https://www.notion.so/new';
+export const OBSIDIAN_DEFAULT_FOLDER = 'SignalNews';
+export const OBSIDIAN_MAX_URI = 6000;
 
 export function shareUrl(target, { url, title, text } = {}, opts = {}) {
   const u = String(url ?? '');
@@ -51,6 +67,7 @@ export function shareUrl(target, { url, title, text } = {}, opts = {}) {
     }
     case 'hackernews': return `https://news.ycombinator.com/submitlink?u=${enc(u)}&t=${enc(t)}`;
     case 'medium': return 'https://medium.com/new-story'; // no share intent: caller copies title + link first
+    case 'notion': return NOTION_NEW_URL;                 // no share intent: caller copies Markdown first
     default: return null;
   }
 }
@@ -59,4 +76,69 @@ export function shareUrl(target, { url, title, text } = {}, opts = {}) {
 export function shareClipboardText({ url, title } = {}) {
   const t = clean(title);
   return t ? `${t}\n${url ?? ''}` : String(url ?? '');
+}
+
+// ---------- Markdown, Obsidian ----------
+
+const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const mdEscape = (s) => oneLine(s).replace(/([\\[\]])/g, '\\$1');
+
+/**
+ * The story as Markdown: title, link, source, date, summary, tags and a trust line.
+ * ctx: { source: string, flagLabels: { flag: [label] }, tags: string[] (extra user tags) }
+ */
+export function toMarkdown(item = {}, ctx = {}) {
+  const title = oneLine(item.title) || 'Untitled';
+  const url = String(item.url ?? '');
+  const lines = [`# ${title}`, ''];
+  if (url) lines.push(`[${mdEscape(title)}](${url.replace(/\)/g, '%29')})`, '');
+  const meta = [];
+  const source = oneLine(ctx.source);
+  if (source) meta.push(`**Source:** ${source}`);
+  const iso = item.published || item.fetched;
+  if (iso && !Number.isNaN(Date.parse(iso))) meta.push(`**Date:** ${new Date(iso).toISOString().slice(0, 10)}`);
+  if (meta.length) lines.push(meta.join(' · '), '');
+  const summary = String(item.summary ?? '').trim();
+  if (summary) lines.push(summary, '');
+  const tags = [...new Set([...(item.tags || []), ...(ctx.tags || [])].map((t) => String(t).trim().replace(/^#/, '').replace(/\s+/g, '-')).filter(Boolean))];
+  if (tags.length) lines.push(`**Tags:** ${tags.map((t) => `#${t}`).join(' ')}`, '');
+  const cred = item.scores?.credibility;
+  if (typeof cred === 'number') {
+    const flags = (item.scores?.flags || []).map((f) => ctx.flagLabels?.[f]?.[0] || String(f).replace(/-/g, ' '));
+    lines.push(`Trust: credibility ${cred}/100${flags.length ? ` (${flags.join(', ')})` : ''}`, '');
+  }
+  return `${lines.join('\n').trim()}\n`;
+}
+
+const cleanSeg = (t, max) => oneLine(t).replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, max).trim();
+
+/** File names for Obsidian: no \ / : * ? " < > |, no control chars, max 120 chars. */
+export function safeFileName(title, max = 120) {
+  return cleanSeg(title, max) || 'Untitled';
+}
+
+const noHalf = (s) => s.replace(/[\ud800-\udbff]$/, '');
+
+/**
+ * obsidian://new URL. opts: { vault, folder (default "SignalNews"; '' = vault root), markdown, ctx, maxLength }.
+ * The note is truncated (the link sits near the top, so it survives) to keep the URI under maxLength.
+ */
+export function obsidianUrl(item = {}, opts = {}) {
+  const max = opts.maxLength ?? OBSIDIAN_MAX_URI;
+  const folder = String(opts.folder ?? OBSIDIAN_DEFAULT_FOLDER).split('/').map((p) => cleanSeg(p, 60)).filter(Boolean).join('/');
+  const file = [folder, safeFileName(item.title)].filter(Boolean).join('/');
+  const vault = oneLine(opts.vault);
+  const head = `obsidian://new?${vault ? `vault=${enc(vault)}&` : ''}file=${enc(file)}&content=`;
+  const md = opts.markdown ?? toMarkdown(item, opts.ctx);
+  if ((head + enc(md)).length <= max) return head + enc(md);
+  const mark = '\n\n…(shortened)\n';
+  let lo = 0; let hi = md.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if ((head + enc(noHalf(md.slice(0, mid)) + mark)).length <= max) lo = mid; else hi = mid - 1;
+  }
+  const body = noHalf(md.slice(0, lo)) + mark;
+  // keep the link even in the worst case
+  if (item.url && !body.includes(item.url)) return head + enc(`# ${oneLine(item.title).slice(0, 200)}\n\n${item.url}\n`);
+  return head + enc(body);
 }

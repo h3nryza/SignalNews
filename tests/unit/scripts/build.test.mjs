@@ -85,7 +85,7 @@ test('newsletter writes issues idempotently', () => {
     assert.deepEqual(readdirSync(outDir), ['2026-W49.md']);
     assert.equal(w[0].changed, true);
     const first = readFileSync(join(outDir, '2026-W49.md'), 'utf8');
-    assert.match(first, /^# SignalDesk weekly digest — week of 30 November 2026/);
+    assert.match(first, /^# SignalNews weekly digest — week of 30 November 2026/);
     assert.ok(!/\bA\b · |Agent|session|\*\*X, 4 December/.test(first), 'no agent, session or dateline in the digest');
     assert.ok(!first.includes('Two'));
     w = runNewsletter({ ...common, week: 'last' });
@@ -119,5 +119,29 @@ test('build stamps dist/sw.js and leaves web/sw.js untouched', () => {
     build({ data: join(tmp, 'none'), out, root: ROOT, env: { GITHUB_SHA: 'feedface99' }, now: NOW, quiet: true });
     assert.match(readFileSync(join(out, 'sw.js'), 'utf8'), /const VERSION = 'sd-feedfac-202612070600';/);
     assert.ok(!readFileSync(join(ROOT, 'web/sw.js'), 'utf8').includes('feedfac'));
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('analytics meta is injected into every built page from gtm_id and site_url', async () => {
+  const { analyticsMeta, injectAnalyticsMeta } = await import('../../../scripts/build.mjs');
+  assert.equal(analyticsMeta('', 'https://x.org/'), '');
+  assert.equal(analyticsMeta('bogus', 'https://x.org/'), '');
+  assert.equal(analyticsMeta('GTM-TWFCLVQK', 'not a url'), '');
+  const m = analyticsMeta('GTM-TWFCLVQK', 'https://H3nryza.github.io/SignalNews/');
+  assert.match(m, /name="signalnews-analytics"/);
+  assert.match(m, /"host":"h3nryza\.github\.io"/);
+  const page = '<html><head><title>x</title></head><body></body></html>';
+  const once = injectAnalyticsMeta(page, m);
+  assert.ok(once.includes(m));
+  assert.equal(injectAnalyticsMeta(once, m), once, 'idempotent');
+  assert.equal(injectAnalyticsMeta(page, ''), page);
+
+  const tmp = mkdtempSync(join(tmpdir(), 'sd-an-'));
+  try {
+    const out = join(tmp, 'dist');
+    build({ data: join(tmp, 'nodata'), out, root: ROOT, env: { GITHUB_SHA: 'abc1234567' }, now: NOW, quiet: true });
+    for (const f of ['index.html', 'builder.html', 'news.html', '404.html']) {
+      assert.match(readFileSync(join(out, f), 'utf8'), /name="signalnews-analytics" content='\{"id":"GTM-TWFCLVQK","host":"h3nryza\.github\.io"\}'/, f);
+    }
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });

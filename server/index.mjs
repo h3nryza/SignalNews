@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SignalDesk container server: static files, /api/*, daily collection scheduler. node:http only.
+// SignalNews container server: static files, /api/*, daily collection scheduler. node:http only.
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdir, readFile, rename, stat, writeFile, rm } from 'node:fs/promises';
@@ -32,13 +32,13 @@ const COMPRESSIBLE = new Set(['.html', '.htm', '.css', '.js', '.mjs', '.json', '
 
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' https: data:",
+  "img-src 'self' https: data: https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
   "media-src 'self' https:",
   "font-src 'self'",
   "frame-src https://www.youtube-nocookie.com https://open.spotify.com",
-  "connect-src 'self' https://api.github.com",
+  "connect-src 'self' https://api.github.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",
@@ -173,6 +173,39 @@ export function guardedFetch(fetchFn, lookup) {
 
 const URLISH = /^https?:\/\//i;
 
+// ---------- Notion (POST /api/notion): save one story into a Notion database ----------
+const NOTION_BODY_LIMIT = 64 * 1024;
+const NOTION_VERSION = '2022-06-28';
+const NOTION_TIMEOUT_MS = 15_000;
+const NOTION_MIN_GAP_MS = 1000;
+const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+/** Validate the client's item. Throws HttpError 422 with a clear message. */
+export function cleanNotionItem(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new HttpError(400, 'Body must be { "item": { "title", "url", ... } }');
+  const title = clip(item.title, 200);
+  if (!title) throw new HttpError(422, 'The story needs a title');
+  let url;
+  try { url = new URL(String(item.url ?? '')); } catch { throw new HttpError(422, 'The story needs a valid link'); }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new HttpError(422, 'The story link must start with http:// or https://');
+  const tags = (Array.isArray(item.tags) ? item.tags : []).map((t) => clip(t, 60).replace(/,/g, '')).filter(Boolean).slice(0, 10);
+  return { title, url: url.href, summary: clip(item.summary, 1800), tags, source: clip(item.source, 200) };
+}
+
+/** Build the Notion page payload for a database whose schema is `db` (the GET /v1/databases/{id} body). */
+export function notionPagePayload(databaseId, db, it) {
+  const props = db?.properties || {};
+  const titleName = Object.keys(props).find((k) => props[k]?.type === 'title') || 'Name';
+  const properties = { [titleName]: { title: [{ text: { content: it.title } }] } };
+  if (props.URL?.type === 'url') properties.URL = { url: it.url };
+  if (props.Tags?.type === 'multi_select' && it.tags.length) properties.Tags = { multi_select: it.tags.map((name) => ({ name })) };
+  if (props.Source?.type === 'rich_text' && it.source) properties.Source = { rich_text: [{ text: { content: it.source } }] };
+  const children = [];
+  if (it.summary) children.push({ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: it.summary } }] } });
+  children.push({ object: 'block', type: 'bookmark', bookmark: { url: it.url } });
+  return { parent: { database_id: databaseId }, properties, children };
+}
+
 export function startServer(opts = {}) {
   const env = opts.env || process.env;
   const distDir = resolve(opts.dist ?? env.DIST_DIR ?? 'dist');
@@ -182,6 +215,11 @@ export function startServer(opts = {}) {
   const host = opts.host ?? env.HOST ?? '0.0.0.0';
   const adminToken = opts.adminToken ?? env.ADMIN_TOKEN ?? '';
   const syncToken = opts.syncToken ?? env.SYNC_TOKEN ?? '';
+  const notionToken = opts.notionToken ?? env.NOTION_TOKEN ?? '';
+  const notionDb = opts.notionDatabaseId ?? env.NOTION_DATABASE_ID ?? '';
+  const notionGap = opts.notionGapMs ?? NOTION_MIN_GAP_MS;
+  const notionOn = Boolean(notionToken && notionDb);
+  const doFetch = opts.fetch || globalThis.fetch;
   const collectEnabled = opts.collect ?? true;
   const collectorCmd = opts.collectorCmd || [process.execPath, join(ROOT, 'collector/index.js'), '--config', configPath, '--out', dataDir];
   const logRequests = opts.logRequests ?? env.NODE_ENV !== 'production';
@@ -195,6 +233,7 @@ export function startServer(opts = {}) {
   let syncQueue = Promise.resolve();
   const gzCache = new Map();
   const probe = { busy: false, hits: [] };
+  const notion = { last: 0 };
 
   // ---------- collection ----------
   function collectTime() {
@@ -388,7 +427,7 @@ export function startServer(opts = {}) {
         lastCollect: status.lastRun?.at && status.lastRun.ok ? status.lastRun.at : (idx && !idx.pending ? idx.generatedAt ?? null : null),
         nextCollect: status.nextCollect, collecting: status.collecting,
         lastRun: status.lastRun ? { ok: status.lastRun.ok, at: status.lastRun.at, error: status.lastRun.error || null } : null,
-        syncProtected: Boolean(syncToken), adminEnabled: Boolean(adminToken), uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+        notion: notionOn, syncProtected: Boolean(syncToken), adminEnabled: Boolean(adminToken), uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       });
     }
     if (pathname === '/api/sync') {
@@ -414,6 +453,39 @@ export function startServer(opts = {}) {
       if (status.collecting) return json(res, 409, { ok: false, error: 'A collection is already running' });
       runCollection('api').catch(() => {});
       return json(res, 202, { ok: true, started: true });
+    }
+    if (pathname === '/api/notion') {
+      if (m !== 'POST') throw new HttpError(405, 'Use POST');
+      if (!notionOn) throw new HttpError(503, 'Notion is not set up on this server. Set NOTION_TOKEN and NOTION_DATABASE_ID and restart.');
+      if (syncToken || adminToken) {
+        const t = bearer(req);
+        if (!((syncToken && tokenOk(t, syncToken)) | (adminToken && tokenOk(t, adminToken)))) throw new HttpError(401, 'Missing or wrong token. Send "Authorization: Bearer <SYNC_TOKEN>" (or the admin token).');
+      }
+      let body;
+      try { body = JSON.parse(await readBody(req, NOTION_BODY_LIMIT)); } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, 'Body must be JSON: { "item": { ... } }'); }
+      const it = cleanNotionItem(body?.item);
+      const now = Date.now();
+      if (now - notion.last < notionGap) throw new HttpError(429, 'One save per second. Try again in a moment.');
+      notion.last = now;
+      const call = async (path, init) => {
+        let res;
+        try {
+          res = await doFetch(`https://api.notion.com/v1/${path}`, {
+            ...init, signal: AbortSignal.timeout(NOTION_TIMEOUT_MS),
+            headers: { Authorization: `Bearer ${notionToken}`, 'Notion-Version': NOTION_VERSION, 'Content-Type': 'application/json' },
+          });
+        } catch { throw new HttpError(502, 'Could not reach Notion. Check the server has internet access.'); }
+        let j = null;
+        try { j = await res.json(); } catch { /* non-JSON error body */ }
+        if (!res.ok) {
+          const hint = res.status === 404 || j?.code === 'object_not_found' ? ' Share the database with your integration (database menu, Connections).' : res.status === 401 ? ' Check NOTION_TOKEN.' : '';
+          throw new HttpError(502, `Notion said no (${res.status}): ${clip(j?.message || 'unknown error', 200)}.${hint}`);
+        }
+        return j;
+      };
+      const db = await call(`databases/${encodeURIComponent(notionDb)}`, { method: 'GET' });
+      const page = await call('pages', { method: 'POST', body: JSON.stringify(notionPagePayload(notionDb, db, it)) });
+      return json(res, 200, { ok: true, url: typeof page?.url === 'string' ? page.url : null });
     }
     if (pathname === '/api/probe') {
       if (m !== 'POST') throw new HttpError(405, 'Use POST');
@@ -498,7 +570,7 @@ export function startServer(opts = {}) {
     server.once('error', reject);
     server.listen(port, host, () => {
       const addr = server.address();
-      logf(`SignalDesk listening on http://${host === '0.0.0.0' ? 'localhost' : host}:${addr.port}  dist=${distDir} data=${dataDir} config=${configPath}`);
+      logf(`SignalNews listening on http://${host === '0.0.0.0' ? 'localhost' : host}:${addr.port}  dist=${distDir} data=${dataDir} config=${configPath}`);
       if (!adminToken) logf('ADMIN_TOKEN not set: /api/collect and PUT /api/config are disabled.');
       if (collectEnabled) { schedule(); initialCollect().catch((e) => logf(`[collect] ${e.message}`)); }
       resolveStart({

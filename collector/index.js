@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SignalDesk collector CLI.
+// SignalNews collector CLI.
 //   node collector/index.js --config feeds.yaml --out data [--validate] [--only <sourceId>] [--concurrency N] [--offline]
 import path from 'node:path';
 import { loadConfig, formatIssue } from './lib/config.js';

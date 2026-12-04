@@ -1,4 +1,4 @@
-# SignalDesk - requirements, tasks and subtasks
+# SignalNews - requirements, tasks and subtasks
 
 Living plan. Tick boxes when done; add rows when scope changes. Owners are the
 agents listed in the crew table; their work is announced in [log.md](log.md).
@@ -128,12 +128,40 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 - [x] R12.9 Transcripts off by default on GitHub (Yoda)
 - [x] R12.10 Rules can target `in: title | summary | all`; the sponsored-content rule no longer hides YouTube videos whose descriptions mention a sponsor (Yoda)
 
+## R13 Rename and new visual identity (4 December 2026)
+
+- [x] R13.1 Repository renamed to `h3nryza/SignalNews`; site moved to https://h3nryza.github.io/SignalNews/; product, docs, container image (`ghcr.io/h3nryza/signalnews`) and user agent renamed (Yoda)
+- [x] R13.2 Browser storage keys kept stable so read state survives the rename (Yoda)
+- [x] R13.3 Impeccable installed in the project (`.claude/skills/impeccable`, design-check hooks in `.claude/settings.local.json`, telemetry off) (Yoda)
+- [x] R13.4 New colour world and type, designed with impeccable, replacing the cream/terracotta look; detector clean (Ahsoka)
+- [x] R13.5 First-class light and dark themes with a one-tap toggle on every page (Ahsoka)
+
+- [x] R13.6 Best-in-class typography for the UI, tuned separately for light and dark (Ahsoka)
+- [x] R13.7 Local folder renamed to `SignalNews` (Yoda)
+
+## R14 Release pipeline and security (4 December 2026)
+
+- [x] R14.1 Container fast start: `docker run` one-liner and compose quick start first in the README (R2-D2)
+- [x] R14.2 Semantic release from conventional commits drives versioned container images (R2-D2)
+- [x] R14.3 Secrets scanned across the whole pipeline with two tools: Gitleaks and TruffleHog on full history (R2-D2)
+- [x] R14.4 Trivy scans the container image (vulnerabilities and secrets) before publishing, plus filesystem and config scans (R2-D2)
+- [x] R14.5 Dependabot version updates for npm, GitHub Actions and Docker (R2-D2)
+- [x] R14.6 GitHub security features available free on public repositories enabled: secret scanning with push protection, Dependabot alerts and security updates, CodeQL default setup (extended), private vulnerability reporting (Yoda). Non-provider patterns and validity checks need a paid plan.
+- [x] R14.7 All third-party actions pinned to commit SHAs (R2-D2)
+
+## R15 Analytics and save-to integrations (4 December 2026)
+
+- [x] R15.1 Google Tag Manager on every page, configured by `settings.gtm_id`, only on the site's own host, with an opt-out and Global Privacy Control respected (Leia)
+- [x] R15.2 Send to Obsidian (obsidian:// URI) from the share sheet (Leia)
+- [x] R15.3 Send to Notion: copy as Markdown and open a new page; direct save to a database when self-hosted with `NOTION_TOKEN` (Leia)
+- [x] R15.4 Copy link and Copy as Markdown in the share sheet (Leia)
+
 ## Follow-ups found during the release
 
 - [ ] Self-host favicons (collector downloads them) so the reader makes no requests to Google's favicon service; a setting already turns site icons off
 - [x] Unify page link labels (Reader / Builder / News)
 - [ ] Design review P3 items in [design-review.md](design-review.md): phone Feeds title, sticky header height at 200% zoom
-- [ ] Make the GHCR package public after the first container publish (GitHub UI: Packages → signaldesk → Package settings)
+- [ ] Make the GHCR package public after the first container publish (GitHub UI: Packages → signalnews → Package settings)
 - [ ] Optional `GET /api/config` token check for private self-hosted setups
 
 ## Later (not in this release)

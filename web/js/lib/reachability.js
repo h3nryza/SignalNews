@@ -34,13 +34,13 @@ export function googleNewsFor(domain, name) {
   return { label: 'Follow through Google News instead', source: { type: 'google-news', query: `site:${d}`, name: `${name || d} (via Google News)` } };
 }
 
-const SOCIAL_MSG = 'has no public feed; only logged-in pages. SignalDesk cannot read it. Follow the person\'s own website or newsletter, their YouTube channel, or their Bluesky or Mastodon account instead.';
+const SOCIAL_MSG = 'has no public feed; only logged-in pages. SignalNews cannot read it. Follow the person\'s own website or newsletter, their YouTube channel, or their Bluesky or Mastodon account instead.';
 
 const SITE_RULES = [
   { domains: ['news24.com'], level: 'blocked', name: 'News24',
     title: 'Likely blocked on GitHub', message: 'News24 answers automated readers with a Cloudflare challenge (HTTP 403), so the daily collection on GitHub gets nothing.', google: true },
   { domains: ['businesstech.co.za'], level: 'blocked', name: 'BusinessTech',
-    title: 'Likely blocked on GitHub', message: 'BusinessTech returns HTTP 403 to GitHub\'s servers. The direct feed usually works when SignalDesk runs at home.', google: true },
+    title: 'Likely blocked on GitHub', message: 'BusinessTech returns HTTP 403 to GitHub\'s servers. The direct feed usually works when SignalNews runs at home.', google: true },
   { domains: ['sabcnews.com'], level: 'blocked', name: 'SABC News',
     title: 'Likely blocked on GitHub', message: 'SABC News sends an incomplete TLS certificate chain, which strict readers like the collector reject.', google: true },
   { domains: ['x.com', 'twitter.com', 'facebook.com', 'fb.com', 'instagram.com', 'linkedin.com', 'tiktok.com'], level: 'unsupported', title: 'Not supported', social: true },

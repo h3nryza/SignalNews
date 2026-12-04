@@ -130,7 +130,7 @@ test('renderIssueMarkdown builds a user-facing weekly digest', () => {
   const [week] = groupByIsoWeek(entries);
   const tasks = parseOpenTasks('## R1 Config\n\n- [ ] R1.2 Loader (Han)\n');
   const md = renderIssueMarkdown(week, week.entries, { openTasks: tasks, siteUrl: 'https://x.test/app' });
-  assert.match(md, /^# SignalDesk weekly digest — week of 30 November 2026\n/);
+  assert.match(md, /^# SignalNews weekly digest — week of 30 November 2026\n/);
   assert.match(md, /Two updates shipped from 30 November to 6 December 2026, covering Reader and Sources\./);
   assert.match(md, /## Sources\n\n### First headline\n\nShipped the thing\./);
   assert.match(md, /## Reader\n\n### Second headline\n\nReader shipped\./);

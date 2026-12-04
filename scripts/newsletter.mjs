@@ -27,7 +27,7 @@ export function weekKeyFor(spec, now = new Date()) {
 }
 
 export function run({ week = 'last', logPath = join(ROOT, 'docs/log.md'), outDir = join(ROOT, 'docs/newsletter'),
-  siteUrl = 'https://h3nryza.github.io/Claude_SignalDesk/', now = new Date() } = {}) {
+  siteUrl = 'https://h3nryza.github.io/SignalNews/', now = new Date() } = {}) {
   const entries = toPublicEntries(parseLog(readFileSync(logPath, 'utf8')));
   const weeks = groupByIsoWeek(entries);
   let targets;

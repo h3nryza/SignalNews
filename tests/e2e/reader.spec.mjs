@@ -152,6 +152,60 @@ test.describe('reader', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
   });
 
+  test('analytics tag is not requested on localhost, and the meta is present', async ({ page }) => {
+    await openReader(page);
+    await page.waitForTimeout(500);
+    const meta = await page.locator('meta[name="signalnews-analytics"]').getAttribute('content');
+    expect(JSON.parse(meta)).toEqual({ id: 'GTM-TWFCLVQK', host: 'h3nryza.github.io' });
+    expect(await page.evaluate(() => typeof window.gtag)).toBe('undefined');
+    expect(page.analyticsRequests).toEqual([]);
+  });
+
+  test('share sheet groups Share, Save to and Copy; copy as Markdown works', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openReader(page);
+    await page.locator('.row__link').first().click();
+    await page.locator('#reader-view [data-action="share"]:visible').first().click();
+    const dlg = page.getByRole('dialog', { name: 'Share story' });
+    for (const g of ['Share', 'Save to', 'Copy']) await expect(dlg.getByRole('heading', { name: g, exact: true })).toBeVisible();
+    await expect(dlg.getByRole('button', { name: /^Notion/ })).toBeVisible();
+    await expect(dlg.getByRole('button', { name: /^Obsidian/ })).toBeVisible();
+    await dlg.getByRole('button', { name: /^Copy as Markdown/ }).click();
+    await expect(page.locator('#toasts')).toContainText(/Markdown copied/);
+    const md = await page.evaluate(() => navigator.clipboard.readText());
+    expect(md).toMatch(/^# .+\n\n\[.+\]\(https?:\/\//);
+  });
+
+  test('copy link is available from the reader actions', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openReader(page);
+    await page.locator('.row__link').first().click();
+    const url = await page.locator('a[data-action-link="original"]').getAttribute('href');
+    await page.locator('#reader-view [data-action="copy-link"]:visible').first().click();
+    await expect(page.locator('#toasts')).toContainText(/Link copied/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+  });
+
+  test('send to Notion copies Markdown and settings holds the Obsidian vault', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openReader(page);
+    await page.locator('.row__link').first().click();
+    await page.locator('#reader-view [data-action="share"]:visible').first().click();
+    const dlg = page.getByRole('dialog', { name: 'Share story' });
+    const popup = page.waitForEvent('popup').catch(() => null);
+    await dlg.getByRole('button', { name: /^Notion/ }).click();
+    await expect(page.locator('#toasts')).toContainText(/Paste into the new Notion page/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^# /);
+    await popup;
+    await openReader(page); // back to the list: on phones the reader covers the settings button
+    await settingsButton(page).click();
+    const s = page.getByRole('dialog', { name: 'Settings' });
+    await s.locator('#obs-vault').fill('Reading');
+    await s.locator('[data-form="obsidian"] button[type="submit"]').click();
+    expect(await page.evaluate(() => localStorage.getItem('signaldesk:obsidian:vault'))).toBe('Reading');
+    await expect(s.getByRole('switch', { name: /Usage statistics/ })).toBeDisabled();
+  });
+
   test('settings opens', async ({ page }) => {
     await openReader(page);
     await settingsButton(page).click();

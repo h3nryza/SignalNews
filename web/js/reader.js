@@ -152,6 +152,7 @@ function barHTML(item) {
     <button class="icon-btn" type="button" data-action="toggle-star" aria-pressed="${starred}" title="Star (s)">${icon('i-star')}<span class="visually-hidden">Star</span></button>
     <button class="icon-btn" type="button" data-action="toggle-later" aria-pressed="${later}" title="Read later (l)">${icon('i-later')}<span class="visually-hidden">Read later</span></button>
     <button class="icon-btn" type="button" data-action="listen-now" title="Listen">${icon('i-headphones')}<span class="visually-hidden">Listen to this story</span></button>
+    <button class="icon-btn" type="button" data-action="copy-link" title="Copy link">${icon('i-link')}<span class="visually-hidden">Copy link</span></button>
     <button class="icon-btn" type="button" data-action="share" title="Share">${icon('i-share')}<span class="visually-hidden">Share</span></button>
     <a class="icon-btn" href="${item.url}" target="_blank" rel="noopener noreferrer" title="Open original (v)" data-action-link="original">${icon('i-external')}<span class="visually-hidden">Open original</span></a>
   </div>`;
@@ -186,6 +187,7 @@ function storyHTML(item, row) {
     ${!item.hasContent ? html`<p class="story__partial">${icon('i-info', 'icon--sm')}<span>Only a summary was collected for this ${item.type === 'video' ? 'video' : 'story'}. The full ${item.type === 'video' ? 'video' : 'text'} is on ${o.name}.</span></p>` : ''}
     <div class="story__cta">
       <a class="btn btn--primary" href="${item.url}" target="_blank" rel="noopener noreferrer">${icon('i-external')}Open original</a>
+      <button class="btn" type="button" data-action="copy-link">${icon('i-link')}Copy link</button>
       <button class="btn" type="button" data-action="share">${icon('i-share')}Share</button>
       <button class="btn" type="button" data-action="queue">${icon('i-queue-add')}Add to Listen</button>
     </div>

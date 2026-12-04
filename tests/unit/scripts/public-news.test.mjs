@@ -114,3 +114,10 @@ test('news.json carries public fields only', () => {
   assertClean(rss.replace(/<link>[^<]*<\/link>|<guid[^>]*>[^<]*<\/guid>/g, ''), 'news.xml');
   assert.match(rss, /<category>Reader<\/category>/);
 });
+
+test('public entries use the current product name', async () => {
+  const { toPublicEntry } = await import('../../../scripts/lib/log-parser.mjs');
+  const e = toPublicEntry({ headline: 'SignalDesk 1.0 is live', agent: 'Yoda', session: 'x', date: '2026-12-04', area: 'programme', dateline: '', bodyMd: 'SignalDesk now collects 27 sources.' }, { names: ['Yoda'] });
+  assert.match(e.headline, /^SignalNews 1\.0/);
+  assert.doesNotMatch(JSON.stringify(e), /SignalDesk/);
+});

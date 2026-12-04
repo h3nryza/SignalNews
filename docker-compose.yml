@@ -1,28 +1,33 @@
-# SignalDesk, self-hosted:  docker compose up -d   ->  http://localhost:8080
+# SignalNews, self-hosted:  docker compose up -d   ->  http://localhost:8080
+# Optional settings live in a .env file next to this one (copy .env.example to .env).
 services:
-  signaldesk:
-    image: ghcr.io/h3nryza/signaldesk:latest
+  signalnews:
+    image: ghcr.io/h3nryza/signalnews:latest   # pin a release with e.g. :1.2 or :1.2.0
     # To build from this checkout instead of pulling:
     # build: .
-    container_name: signaldesk
+    container_name: signalnews
     restart: unless-stopped
     ports:
       - "8080:8080"
     volumes:
-      - signaldesk-data:/data        # collected items + synced reader state
-      - signaldesk-config:/config    # feeds.yaml (seeded on first start)
+      - signalnews-data:/data        # collected items + synced reader state
+      - signalnews-config:/config    # feeds.yaml (seeded on first start)
+      # Behind a TLS-inspecting proxy: mount your proxy's root CA (PEM) and set NODE_EXTRA_CA_CERTS below
+      # - ./corp-ca.pem:/certs/ca.pem:ro
     environment:
       TZ: UTC
-      # Needed for POST /api/collect and PUT /api/config (leave unset to keep them off):
-      # ADMIN_TOKEN: change-me-long-random-string
-      # Protects GET/PUT /api/sync (reader state sync). Unset = open to anyone who can reach the port:
-      # SYNC_TOKEN: change-me-another-random-string
-      # Behind a TLS-inspecting proxy (Zscaler etc.) every feed fails with UNABLE_TO_GET_ISSUER_CERT_LOCALLY.
-      # Mount your proxy's root CA (PEM) and point Node at it:
-      # NODE_EXTRA_CA_CERTS: /certs/ca.pem     (+ volume  ./corp-ca.pem:/certs/ca.pem:ro)
+      # Needed for POST /api/collect and PUT /api/config ("Save to server" in the builder). Empty = off.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      # Protects GET/PUT /api/sync (reader state sync). Empty = open to anyone who can reach the port.
+      SYNC_TOKEN: ${SYNC_TOKEN:-}
+      # Behind a TLS-inspecting proxy (Zscaler etc.) every feed fails with UNABLE_TO_GET_ISSUER_CERT_LOCALLY:
+      # NODE_EXTRA_CA_CERTS: /certs/ca.pem
       # Optional, enables Spotify show sources:
-      # SPOTIFY_CLIENT_ID: ""
-      # SPOTIFY_CLIENT_SECRET: ""
+      # SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      # SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      # Optional, enables "Save to Notion" in the share sheet (share the database with your integration first):
+      NOTION_TOKEN: ${NOTION_TOKEN:-}
+      NOTION_DATABASE_ID: ${NOTION_DATABASE_ID:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
       interval: 30s
@@ -31,5 +36,5 @@ services:
       start_period: 15s
 
 volumes:
-  signaldesk-data:
-  signaldesk-config:
+  signalnews-data:
+  signalnews-config:
