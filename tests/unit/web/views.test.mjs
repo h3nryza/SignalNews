@@ -87,3 +87,14 @@ test('briefingTopCount fills whole grid rows around the lead story', () => {
   assert.equal(briefingTopCount('x'), 8);
 });
 
+
+test('briefing lead prefers a story with a picture among the top three', async () => {
+  const { selectBriefing } = await import('../../../web/js/lib/views.js');
+  const now = Date.parse('2026-12-04T06:00:00Z');
+  const mk = (id, imp, image = null) => ({ id, sourceId: 's' + id, title: 't' + id, url: 'https://x/' + id, published: '2026-12-04T05:00:00Z', fetched: '2026-12-04T05:00:00Z', image, scores: { importance: imp, credibility: 80, flags: [] }, cluster: { id: 'c' + id, size: 1, sources: ['s' + id] } });
+  const { top } = selectBriefing([mk('a', 95), mk('b', 90, 'https://img/b.jpg'), mk('c', 85, 'https://img/c.jpg')], { now, topCount: 3 });
+  assert.equal(top[0].lead.id, 'b');
+  assert.deepEqual(top.map((r) => r.lead.id), ['b', 'a', 'c']);
+  const none = selectBriefing([mk('a', 95), mk('b', 90), mk('c', 85)], { now, topCount: 3 });
+  assert.equal(none.top[0].lead.id, 'a');
+});

@@ -88,6 +88,13 @@ export function selectBriefing(items, { now = Date.now(), folderOf = () => null,
   const rows = groupClusters(items);
   const scored = rows.map((r) => ({ r, s: briefingScore(r, now) })).sort((a, b) => b.s - a.s || rowNewest(b.r) - rowNewest(a.r));
   const top = scored.slice(0, topCount).map((x) => x.r);
+  // The lead slot is a large picture tile: if the top story has no picture, promote the
+  // highest-ranked of the next two that has one (importance order otherwise unchanged).
+  const hasPicture = (r) => !!(r.lead.image || r.lead.media?.thumbnail);
+  if (top.length > 1 && !hasPicture(top[0])) {
+    const i = top.slice(1, 3).findIndex(hasPicture);
+    if (i >= 0) top.unshift(...top.splice(i + 1, 1));
+  }
   const used = new Set(top.map((r) => r.key));
   const groups = new Map();
   for (const name of folderOrder) groups.set(name, []);
