@@ -68,15 +68,21 @@ folders:
             query: "site:news24.com"
           - name: IOL
             url: https://iol.co.za/rss
-          - name: SABC News
-            url: https://www.sabcnews.com/sabcnews/feed/
+          # SABC's server sends an incomplete TLS certificate chain, so the
+          # direct feed fails on GitHub's runners; follow it via Google News.
+          - name: SABC News (via Google News)
+            type: google-news
+            query: "site:sabcnews.com"
           - name: GroundUp
             type: sitemap
             url: https://www.groundup.org.za/sitemap.xml
           - name: Daily Maverick
             url: https://www.dailymaverick.co.za/dmrss/
-          - name: BusinessTech
-            url: https://businesstech.co.za/news/feed/
+          # BusinessTech blocks GitHub's servers (HTTP 403); self-hosted, the
+          # direct feed https://businesstech.co.za/news/feed/ works.
+          - name: BusinessTech (via Google News)
+            type: google-news
+            query: "site:businesstech.co.za"
             tags: [business]
 
   - name: Technology
