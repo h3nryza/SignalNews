@@ -152,13 +152,17 @@ test.describe('reader', () => {
   test('a folder badge matches the story count in that folder view', async ({ page }, testInfo) => {
     // regression: the rail counted raw items while the list counted stories (clusters collapsed)
     await page.goto(isPhone(testInfo) ? './#/feeds' : './');
+    // Sync pulls state left by earlier projects (one shared server); let it land and
+    // the debounced rail re-render finish before reading any badge.
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
     const rail = page.getByRole('navigation', { name: 'Feeds and views' });
     const links = rail.locator('.tree--root > .tree__item > .tree__row .nav__link');
     await expect(links.first()).toBeVisible();
     const n = await links.count();
     let checked = 0;
     for (let i = 0; i < n; i++) {
-      if (isPhone(testInfo)) await page.goto('./#/feeds');
+      if (isPhone(testInfo)) { await page.goto('./#/feeds'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(300); }
       const link = rail.locator('.tree--root > .tree__item > .tree__row .nav__link').nth(i);
       const badge = Number((await link.locator('.nav__count').innerText().catch(() => '0')).match(/\d+/)?.[0] ?? 0);
       if (!badge) continue;

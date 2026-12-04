@@ -780,7 +780,7 @@ async function boot() {
     if (kind === 'merge') {
       const r = ui.listRoute;
       const stateful = r && ((r.kind === 'view' && ['starred', 'later', 'unread', 'mostread'].includes(r.value)) || r.kind === 'saved' || /\bis:|\btag:|opens/.test(r.q || ''));
-      if (stateful && ui.route?.kind !== 'listen') rerenderView(); else { refreshRows(); refreshBar(); rerenderRail(); }
+      if (stateful && ui.route?.kind !== 'listen') rerenderView(); else { refreshRows(); refreshBar(); renderHeaderCounts(); rerenderRail(); }
     }
     if (kind === 'prefs') applyPrefs();
   });
