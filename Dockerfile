@@ -3,7 +3,7 @@
 
 # ---- build stage: production deps + dist/ (built with empty data) ----
 # node:22-alpine, pinned by digest (Dependabot bumps the tag and digest together)
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
@@ -17,7 +17,7 @@ COPY feeds.yaml ./feeds.yaml
 RUN npm run build
 
 # ---- runtime stage ----
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
 # Alpine security fixes published after the base image was built. Behind a TLS-inspecting proxy this
 # step needs the proxy CA at build time; the Trivy gate in CI fails the release if it is skipped.
 RUN apk upgrade --no-cache \
