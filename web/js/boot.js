@@ -7,7 +7,7 @@ try {
     document.documentElement.dataset.theme = p.theme;
     // a manual theme beats the media-query theme-color metas above this script
     var metas = document.querySelectorAll('meta[name="theme-color"]');
-    for (var i = 0; i < metas.length; i++) metas[i].content = p.theme === 'dark' ? '#07080a' : '#f7c61c'; // THEME_COLOR in theme.js
+    for (var i = 0; i < metas.length; i++) metas[i].content = p.theme === 'dark' ? '#07080a' : '#e9ebee'; // THEME_COLOR in theme.js
   }
   if (p.density === 'compact') document.documentElement.dataset.density = 'compact';
   // reader: icon rail on tablets (or when collapsed on desktop) from the first frame; app.js keeps it in sync

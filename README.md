@@ -52,7 +52,19 @@ The builder edits folders, sources, rules and credibility lists with a live YAML
 
 ### Sync
 
-Your read state, stars, tags and saved searches can follow you between devices through your own container, a private GitHub Gist, or an export file. Nothing goes to a third party. On GitHub Pages there's no server, so use the Gist or the file.
+Your read state, stars, read-later list, your own tags, saved searches and preferences can follow you between devices through your own container, a private GitHub Gist, or an export file. Nothing goes to a third party. On GitHub Pages there's no server, so use the Gist or the file.
+
+#### Where your data lives
+
+Every device keeps its own copy in the browser's `localStorage` under the key `signaldesk:state:v1`. That copy is always there, even with sync off, and it's what you see offline. Sync only adds a shared copy that every device merges with: each starred, read or tagged story carries the time you last changed it, and the newer change wins on every device.
+
+| Where you run it | Shared copy for sync | What you set up |
+|---|---|---|
+| GitHub Pages | A private Gist named `signaldesk-sync.json` in **your own** GitHub account | Settings → Sync → GitHub Gist, paste a token with only the `gist` scope. The token stays in that browser. Do it once per device with the same GitHub account. |
+| Container | `/data/sync/state.json` inside the container, which is the `signalnews-data` volume on your machine | Nothing: the app finds the server by itself. Set `SYNC_TOKEN` in `.env` if the port is reachable by anyone but you, and enter the same token on each device. |
+| Either | A JSON file you export and import | Settings → Sync → Export, then Import on the other device. Good for a one-off move or a backup. |
+
+Syncing runs when the app opens, when you come back to the tab, and four seconds after a change. The two hosts don't share a copy: if you use both the GitHub Pages site and a container, connect both to the same Gist. Back up the container's copy with the `signalnews-data` volume (see the [Getting Started guide](docs/getting-started.md)).
 
 ### Themes and design
 

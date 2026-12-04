@@ -60,16 +60,17 @@
   /* radius: signage corners, crisp not soft */
   --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-pill: 999px;
 
-  /* light, "day concourse": platform-grey ground, white timetable sheets, departure-yellow
-     furniture (rail, top bars, tab bar) and one station-blue for actions and selection */
+  /* light, "day concourse": platform-grey ground, white timetable sheets, quiet neutral
+     furniture (rail, top bars, tab bar) and one station blue for actions, selection and markers */
   --bg: #eff1f4; --surface: #ffffff; --surface-sunk: #e7eaed; --surface-hover: #f4f6f8;
-  --rail: #f7c61c; --rail-2: #e5b315; --rail-text: #171612; --rail-text-2: #4b3e1f; --rail-current: #14161a; --rail-current-text: #fdd343;
+  --rail: #e9ebee; --rail-2: #dfe2e6; --rail-text: #1b1f24; --rail-text-2: #555b63; --rail-current: #dce6fb; --rail-current-text: #12409f;
   --text: #13161b; --text-2: #41454c; --text-3: #5b5f67; --border: #dde0e4; --border-strong: #c4c8cc; --border-input: #7b8187;
   --accent: #1b4fc3; --accent-hover: #0e3daa; --accent-text: #ffffff; --accent-soft: #e2edff; --accent-ink: #1548bc;
   --ok: #1d7339; --ok-soft: #dff6e2; --warn: #905211; --warn-soft: #ffedd3; --bad: #b32322; --bad-soft: #ffe7e4; --info: #00678a; --info-soft: #def2fc;
-  --focus: #1b4fc3; --focus-on-rail: #14161a; --selection: #fae180; --scrim: rgb(12 14 18 / 0.45);
+  --focus: #1b4fc3; --focus-on-rail: #1b4fc3; --selection: #c9dafc; --scrim: rgb(12 14 18 / 0.45);
   --ink: #14161a; --ink-2: #282c30; --ink-text: #f0f2f4; --ink-text-2: #b3b8be;
-  --brand-tile: #14161a; --brand-ink: #f0f2f4; --brand-dot: #f7c61c;
+  --brand-tile: #14161a; --brand-ink: #f0f2f4; --brand-dot: #6f9cff;
+  --rail-edge: #d3d7dc;
 
   --shadow-1: 0 1px 2px rgb(20 22 26 / 0.07), 0 1px 1px rgb(20 22 26 / 0.04);
   --shadow-2: 0 4px 16px rgb(20 22 26 / 0.10), 0 1px 3px rgb(20 22 26 / 0.06);
@@ -98,6 +99,7 @@
     --focus: #7fb7ff; --focus-on-rail: #7fb7ff; --selection: #5d4b0c; --scrim: rgb(0 0 0 / 0.62);
     --ink: #24272a; --ink-2: #35383d; --ink-text: #edeff1; --ink-text-2: #b3b8be;
     --brand-tile: #f7cd3a; --brand-ink: #13110d; --brand-dot: #13110d;
+    --rail-edge: transparent;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
     --shadow-2: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
     --shadow-3: 0 16px 48px rgb(0 0 0 / 0.65), 0 4px 12px rgb(0 0 0 / 0.4);
@@ -118,6 +120,7 @@
   --focus: #7fb7ff; --focus-on-rail: #7fb7ff; --selection: #5d4b0c; --scrim: rgb(0 0 0 / 0.62);
   --ink: #24272a; --ink-2: #35383d; --ink-text: #edeff1; --ink-text-2: #b3b8be;
   --brand-tile: #f7cd3a; --brand-ink: #13110d; --brand-dot: #13110d;
+    --rail-edge: transparent;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
   --shadow-2: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
   --shadow-3: 0 16px 48px rgb(0 0 0 / 0.65), 0 4px 12px rgb(0 0 0 / 0.4);

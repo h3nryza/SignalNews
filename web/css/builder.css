@@ -21,7 +21,7 @@
 .noscript { padding: var(--sp-4); background: var(--warn-soft); }
 
 /* ---------------------------------------------------------------- top bar */
-.topbar { background: var(--rail); color: var(--rail-text); padding-top: var(--safe-top); }
+.topbar { background: var(--rail); color: var(--rail-text); padding-top: var(--safe-top); box-shadow: inset 0 -1px 0 var(--rail-edge); }
 .topbar__inner { max-width: 1360px; margin: 0 auto; padding: var(--sp-2) calc(var(--gutter) - 4px) var(--sp-2) var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--rail-text); text-decoration: none; min-height: var(--tap); border-radius: var(--r-sm); }
 .brand__name { font-weight: var(--fw-700); font-size: var(--fs-lg); letter-spacing: var(--track-head); }

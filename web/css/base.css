@@ -153,8 +153,8 @@ a:hover { text-decoration-thickness: 2px; }
   font-size: var(--fs-md); pointer-events: auto; animation: sheet-in var(--dur-2) var(--ease-out); }
 .toast .btn { min-height: 32px; background: transparent; color: var(--ink-text); border-color: var(--ink-text-2); }
 
-/* Departure-yellow furniture shared by all three pages (rail, top bars, tab bars): the focus
-   ring switches to ink on yellow (light) or signal blue on the night rail (dark), >= 3:1.
+/* Furniture shared by all three pages (rail, top bars, tab bars): neutral grey by day, the
+   night rail after dark; the focus ring stays station or signal blue, >= 3:1 on both.
    Toasts sit on the ink panel, whose rail-* aliases let shared controls inside them work. */
 .rail, .tabbar, .topbar, .actionbar, .bar { --focus: var(--focus-on-rail); }
 .toast-region { --rail: var(--ink); --rail-2: var(--ink-2); --rail-text: var(--ink-text); --rail-text-2: var(--ink-text-2);

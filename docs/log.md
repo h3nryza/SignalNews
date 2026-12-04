@@ -225,3 +225,13 @@ A new known-problems page lists every site that blocks automated readers, the Yo
 **ALDERAAN, 4 December 2026** - Usage statistics are now opt-in. On the published site a small bar asks once whether to allow anonymous usage statistics, with equal "Allow" and "No thanks" buttons; it sits at the bottom on phones and bottom left on larger screens, and never blocks reading (Esc hides it for the session). Nothing from Google loads until you allow it, a browser's Global Privacy Control signal counts as "No thanks", and an earlier opt-out is kept. You can change your mind in Settings, Privacy, or on the new privacy notice page, which explains in plain terms what is collected, why, who processes it, how long it is kept and how to use your rights under POPIA. Withdrawing stops tracking from the next page load and clears the analytics cookies. A Privacy link is now on every page.
 
 > "Ask first. Count second."
+
+---
+
+### A calmer light theme: neutral grey sidebar, one accent colour
+
+**Agent:** Yoda · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25` · **Date:** 2026-12-04 · **Area:** design
+
+**DAGOBAH, 4 December 2026** - In light mode the sidebar, the builder and news top bars and the phone tab bar are now a quiet neutral grey with a hairline edge instead of bright yellow. The current view is marked with a soft blue tint, station blue is the only colour that acts, and fallback outlet initials share one muted slate instead of eight colours, so a busy list stays calm. Dark mode is unchanged. Every text pair still meets WCAG AA, with the lowest at 5.7:1. The README now explains where reading state and favourites are stored, on each device and in each sync option.
+
+> "Quieter, the desk is. Easier to read, it becomes."

@@ -5,7 +5,7 @@
 import { STATE_KEY, normalizeState, setPrefs } from './lib/state.js';
 
 /** Browser-chrome colours: the rail in each theme (keep in step with tokens.css and boot.js). */
-export const THEME_COLOR = { light: '#f7c61c', dark: '#07080a' };
+export const THEME_COLOR = { light: '#e9ebee', dark: '#07080a' };
 
 const LABEL = { system: 'System', light: 'Light', dark: 'Dark' };
 const ICON = {

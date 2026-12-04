@@ -2,8 +2,8 @@
 
 **World: the departure hall.** SignalNews reads like a station's departure boards:
 what is leaving now, from which platforms, and whether it runs on time. By day the
-furniture is departure-poster yellow with ink type, the ground is platform grey and
-the stories sit on white timetable sheets. At night the boards go dark and departure
+furniture is a quiet neutral grey with ink type, the ground is platform grey and the
+stories sit on white timetable sheets; station blue is the only colour that acts. At night the boards go dark and departure
 yellow becomes the light that marks what matters. The world lends four things only:
 type, palette, density and one signature move. Layout, navigation and every control
 stay standard web controls.
@@ -87,9 +87,11 @@ line-height to 1.72.
 
 ## Colour (tokens in `web/css/tokens.css`)
 
-Strategy: committed shell, restrained content. Yellow owns the furniture in light
-(rail, builder and news top bars, phone tab bar and action bar); content sits on grey
-and white. One action colour per theme. State colours carry meaning only and always
+Strategy: restrained by day, committed by night. In light the furniture (rail, builder
+and news top bars, phone tab bar and action bar) is neutral grey with a hairline edge
+(`--rail-edge`), content sits on grey and white, and station blue marks the current
+view, actions and unread. Changed on 4 December 2026 after feedback that the departure
+yellow and the many accent colours looked loud; dark mode is unchanged. One action colour per theme. State colours carry meaning only and always
 come with a text label or icon. Colours are authored in OKLCH and stored as hex.
 
 | Role | Light ("day concourse") | Dark ("night platform") |
@@ -97,22 +99,22 @@ come with a text label or icon. Colours are authored in OKLCH and stored as hex.
 | `--bg` ground | `#eff1f4` platform grey | `#0f1113` |
 | `--surface` sheets | `#ffffff` | `#16181c` |
 | `--surface-sunk` wells | `#e7eaed` | `#0a0c0f` |
-| `--rail` furniture | `#f7c61c` departure yellow | `#07080a` |
-| `--rail-current` current view | `#14161a` ink plate, yellow text | `#f7cd3a` yellow plate, ink text |
+| `--rail` furniture | `#e9ebee` neutral grey, edge `#d3d7dc` | `#07080a` |
+| `--rail-current` current view | `#dce6fb` blue tint, `#12409f` text (7.4:1) | `#f7cd3a` yellow plate, ink text |
 | `--text` / `--text-2` / `--text-3` | `#13161b` / `#41454c` / `#5b5f67` | `#e9ebee` / `#bdc1c6` / `#9da2a8` |
 | `--accent` action, selection, unread | `#1b4fc3` station blue | `#f7cd3a` departure yellow |
 | `--accent-ink` links | `#1548bc` | `#f8d14f` |
-| `--focus` focus ring | `#1b4fc3` (ink `#14161a` on the rail) | `#7fb7ff` |
+| `--focus` focus ring | `#1b4fc3` (5.9:1 on the rail) | `#7fb7ff` |
 | `--ok` credible | `#1d7339` on `#dff6e2` | `#75d291` on `#192f1f` |
 | `--warn` caution | `#905211` on `#ffedd3` | `#f2a866` on `#3b2612` |
 | `--bad` doubtful | `#b32322` on `#ffe7e4` | `#fb817a` on `#40201d` |
 | `--info` info | `#00678a` on `#def2fc` | `#84c5e4` on `#152c37` |
-| `--selection` | `#fae180` highlighter | `#5d4b0c` |
+| `--selection` | `#c9dafc` | `#5d4b0c` |
 | `--ink` toasts, video frames | `#14161a` | `#24272a` |
 
-Source marks use eight network line colours (`--mark-1` ... `--mark-8` in `app.css`):
-blue, green, red, violet, ochre, teal, magenta, slate; white initials in light, ink
-initials on lighter tints in dark.
+Fallback source marks (shown when a site icon is missing or icons are off) are one muted
+slate `#59616c` with white initials in light (6.3:1), so a list never turns into a
+rainbow. Dark keeps eight network line tints with ink initials.
 
 **Contrast (WCAG 2.x, computed).**
 
@@ -142,15 +144,15 @@ footer (and in the phone list header), the builder top bar and the news bar. It
 cycles System → the opposite of the system look → the other theme → System, and is
 stored in `prefs.theme` inside the synced state (`signaldesk:state:v1`), so it
 follows you across pages and devices. `web/js/boot.js` applies it before first paint;
-`web/js/theme.js` drives the buttons and the `theme-color` metas (`#f7c61c` light,
+`web/js/theme.js` drives the buttons and the `theme-color` metas (`#e9ebee` light,
 `#07080a` dark).
 
 ## Brand mark
 
-A timetable: an hour bar, three departures and the next one lit. Ink tile on the
-yellow rail, yellow tile on the night rail (`--brand-tile`, `--brand-ink`,
-`--brand-dot`). Favicon and app icons are a yellow tile with the ink mark
-(`web/favicon.svg`, `web/icon-192.png`, `web/icon-512.png`, rendered from SVG).
+A timetable: an hour bar, three departures and the next one lit. Ink tile with a blue
+lit departure on the day rail, yellow tile on the night rail (`--brand-tile`,
+`--brand-ink`, `--brand-dot`). Favicon and app icons are the ink tile with a light mark
+and blue dot (`web/favicon.svg`, `web/icon-192.png`, `web/icon-512.png`, rendered from SVG).
 
 ## Layout
 

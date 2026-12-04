@@ -5,7 +5,7 @@
 .news { background: var(--bg); }
 
 /* ---------- top bar: the same wayfinding as the reader and builder ---------- */
-.bar { background: var(--rail); color: var(--rail-text); padding-top: var(--safe-top); }
+.bar { background: var(--rail); color: var(--rail-text); padding-top: var(--safe-top); box-shadow: inset 0 -1px 0 var(--rail-edge); }
 .bar__nav {
   max-width: 1120px; margin: 0 auto; padding: 0 max(var(--sp-4), var(--safe-right)) 0 max(var(--sp-4), var(--safe-left));
   display: flex; align-items: center; gap: var(--sp-1); min-height: 52px; font-size: var(--fs-md);
