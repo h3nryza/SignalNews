@@ -1,0 +1,67 @@
+name: CI
+
+# Runs on every PR and every push (main included: deploy.yml only runs unit tests, so this is
+# where main gets its browser tests; it runs alongside the deploy and never gates the daily collect).
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Sample data and build
+        run: |
+          node scripts/sample-data.mjs --out .sample-data
+          node scripts/build.mjs --data .sample-data
+
+      - name: Detect e2e specs
+        id: e2e
+        run: |
+          if compgen -G "tests/e2e/*.spec.*" > /dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No tests/e2e spec files yet; skipping the browser tests."
+          fi
+
+      - name: Install Playwright browser
+        if: steps.e2e.outputs.found == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        if: steps.e2e.outputs.found == 'true'
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure() && steps.e2e.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

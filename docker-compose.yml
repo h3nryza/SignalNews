@@ -1,0 +1,35 @@
+# SignalDesk, self-hosted:  docker compose up -d   ->  http://localhost:8080
+services:
+  signaldesk:
+    image: ghcr.io/h3nryza/signaldesk:latest
+    # To build from this checkout instead of pulling:
+    # build: .
+    container_name: signaldesk
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - signaldesk-data:/data        # collected items + synced reader state
+      - signaldesk-config:/config    # feeds.yaml (seeded on first start)
+    environment:
+      TZ: UTC
+      # Needed for POST /api/collect and PUT /api/config (leave unset to keep them off):
+      # ADMIN_TOKEN: change-me-long-random-string
+      # Protects GET/PUT /api/sync (reader state sync). Unset = open to anyone who can reach the port:
+      # SYNC_TOKEN: change-me-another-random-string
+      # Behind a TLS-inspecting proxy (Zscaler etc.) every feed fails with UNABLE_TO_GET_ISSUER_CERT_LOCALLY.
+      # Mount your proxy's root CA (PEM) and point Node at it:
+      # NODE_EXTRA_CA_CERTS: /certs/ca.pem     (+ volume  ./corp-ca.pem:/certs/ca.pem:ro)
+      # Optional, enables Spotify show sources:
+      # SPOTIFY_CLIENT_ID: ""
+      # SPOTIFY_CLIENT_SECRET: ""
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  signaldesk-data:
+  signaldesk-config:

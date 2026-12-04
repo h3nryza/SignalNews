@@ -1,0 +1,17 @@
+.git
+.github
+node_modules
+dist
+data
+.sample-data
+tests
+test-results
+playwright-report
+playwright.config.*
+.env
+*.log
+.DS_Store
+docker-compose.yml
+Dockerfile
+.dockerignore
+.e2e-dist

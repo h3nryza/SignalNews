@@ -1,0 +1,183 @@
+name: Collect & deploy
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      collect:
+        description: Run the collector (untick to rebuild from the stored data)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One deployment at a time; never cancel a run that is publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  collect:
+    name: Collect
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # force-push the orphan `data` branch
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore previous data from the `data` branch
+        id: restore
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code --heads origin data > /dev/null 2>&1; then
+            git fetch --depth=1 origin data
+            git archive FETCH_HEAD | tar -x -C data
+            echo "restored=true" >> "$GITHUB_OUTPUT"
+            echo "Restored $(find data -type f | wc -l) files from the data branch."
+          else
+            echo "restored=false" >> "$GITHUB_OUTPUT"
+            echo "No data branch yet (first run): everything will be collected fresh."
+          fi
+
+      - name: Decide whether to collect
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_COLLECT: ${{ inputs.collect }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          RESTORED: ${{ steps.restore.outputs.restored }}
+        run: |
+          collect=false; reason="reusing stored data"
+          if [ "$RESTORED" != "true" ] || [ ! -f data/index.json ]; then
+            collect=true; reason="no previous data"
+          elif [ "$EVENT" = "schedule" ]; then
+            collect=true; reason="daily schedule"
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$INPUT_COLLECT" = "true" ]; then collect=true; reason="manual run with collect"; else reason="manual run without collect"; fi
+          elif [ "$EVENT" = "push" ]; then
+            changed="$(git diff --name-only "$BEFORE" "$SHA" 2>/dev/null || echo __unknown__)"
+            if [ "$changed" = "__unknown__" ] || echo "$changed" | grep -Eq '^(feeds\.yaml|collector/|web/js/lib/(config-schema|source-detect)\.js)'; then
+              collect=true; reason="feeds.yaml or collector changed"
+            fi
+          fi
+          echo "collect=$collect" >> "$GITHUB_OUTPUT"
+          echo "Collect: $collect ($reason)"
+
+      - name: Collect
+        id: collector
+        if: steps.decide.outputs.collect == 'true'
+        continue-on-error: true # a failed run must not block deploying the data we already have
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+        run: node collector/index.js --config feeds.yaml --out data
+
+      - name: Warn when collection failed
+        if: steps.collector.outcome == 'failure'
+        run: echo "::warning::The collector failed; deploying the previously stored data."
+
+      - name: Save data to the `data` branch
+        if: steps.collector.outcome == 'success'
+        continue-on-error: true # never block publishing today's data because history could not be saved
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd data
+          rm -rf .git
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Collected data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin data
+          rm -rf .git
+
+      - name: Upload data for the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: data/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the Pages site settings
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/configure-pages@v5
+
+      - name: Download collected data
+        uses: actions/download-artifact@v4
+        continue-on-error: true # missing on a failed first run: the build writes an empty "pending" index
+        with:
+          name: data
+          path: data
+
+      - name: Build site
+        env:
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+        run: node scripts/build.mjs --data data --out dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

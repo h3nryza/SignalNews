@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SignalDesk</title>
+  <meta name="description" content="Your read-only news desk: news, video and podcasts from one YAML file, with coverage and credibility signals.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1c2331" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/boot.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link btn btn--primary" href="#list">Skip to stories</a>
+
+  <div class="app" id="app" data-reader="closed">
+    <!-- Rail: views, saved searches, folders, tags. On phones it becomes the Feeds page. -->
+    <nav class="rail" id="rail" aria-label="Feeds and views">
+      <div class="rail__brand">
+        <svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brandmark__bg"/><path class="brandmark__ink" d="M8 10h11M8 15.5h16M8 21h12"/><circle class="brandmark__dot" cx="24" cy="10" r="3"/></svg>
+        <span class="rail__title" id="app-title">SignalDesk</span>
+      </div>
+      <div class="rail__scroll" id="rail-scroll">
+        <div class="rail__loading" aria-hidden="true">
+          <div class="skeleton" style="height:14px;width:70%"></div>
+          <div class="skeleton" style="height:14px;width:55%"></div>
+          <div class="skeleton" style="height:14px;width:62%"></div>
+        </div>
+      </div>
+      <div class="rail__foot">
+        <div class="mini-slot" id="mini-slot-rail"></div>
+        <div class="rail__links">
+          <button class="rail__link" type="button" data-action="settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings"/></svg><span>Settings</span><span class="sync-dot" id="sync-dot-rail" hidden></span></button>
+          <a class="rail__link" href="builder.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-rss"/></svg><span>Manage subscriptions</span></a>
+          <a class="rail__link" href="news.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg><span>What's new</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- List pane -->
+    <main class="pane pane--list" id="list" tabindex="-1" aria-labelledby="view-title">
+      <header class="list-head" id="list-head">
+        <div class="list-head__top">
+          <div class="list-head__titles">
+            <p class="list-head__crumb" id="view-crumb" hidden></p>
+            <h1 class="list-head__title" id="view-title">Loading</h1>
+            <p class="list-head__sub" id="view-sub" aria-live="polite"></p>
+          </div>
+          <div class="list-head__actions">
+            <button class="icon-btn" type="button" data-action="mark-all-read" id="btn-mark-all" title="Mark all as read (Shift+A)" aria-label="Mark all in this view as read"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check-all"/></svg></button>
+            <button class="icon-btn only-touchless" type="button" data-action="refresh" title="Check for new stories" aria-label="Check for new stories"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg></button>
+            <button class="icon-btn only-phone" type="button" data-action="settings" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings"/></svg><span class="sync-dot" id="sync-dot-phone" hidden></span></button>
+          </div>
+        </div>
+        <div class="list-head__tools" id="list-tools">
+          <form class="searchbox" id="searchbox" role="search" autocomplete="off">
+            <label class="visually-hidden" for="q">Search and filter stories</label>
+            <svg class="icon searchbox__icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg>
+            <input class="input searchbox__input" id="q" name="q" type="search" placeholder="Search or filter" enterkeyhint="search" spellcheck="false" autocapitalize="off">
+            <span class="kbd searchbox__kbd" aria-hidden="true">/</span>
+          </form>
+          <button class="btn btn--ghost filter-btn" type="button" data-action="filters" aria-haspopup="dialog" id="btn-filters">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#i-filter"/></svg><span class="filter-btn__label">Filters</span><span class="filter-btn__count" id="filter-count" hidden></span>
+          </button>
+          <label class="sortbox" title="Sort">
+            <span class="visually-hidden">Sort by</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="icons.svg#i-sort"/></svg>
+            <select class="sortbox__select" id="sort" data-action="sort">
+              <option value="importance">Importance</option>
+              <option value="newest">Newest</option>
+              <option value="trending">Trending</option>
+              <option value="mostread">Most read</option>
+              <option value="credibility">Credibility</option>
+            </select>
+          </label>
+        </div>
+        <div class="timebar edge-fade" id="timebar" role="radiogroup" aria-label="Time range"></div>
+      </header>
+      <div class="ptr" id="ptr" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg><span id="ptr-label">Pull to refresh</span></div>
+      <div class="banner" id="banner" hidden role="status"></div>
+      <div class="list-body" id="list-body" aria-busy="true">
+        <div class="list-skeleton" aria-hidden="true">
+          <div class="sk-row"><div class="skeleton" style="height:12px;width:30%"></div><div class="skeleton" style="height:20px;width:92%"></div><div class="skeleton" style="height:12px;width:80%"></div></div>
+          <div class="sk-row"><div class="skeleton" style="height:12px;width:26%"></div><div class="skeleton" style="height:20px;width:85%"></div><div class="skeleton" style="height:12px;width:70%"></div></div>
+          <div class="sk-row"><div class="skeleton" style="height:12px;width:34%"></div><div class="skeleton" style="height:20px;width:78%"></div><div class="skeleton" style="height:12px;width:76%"></div></div>
+          <div class="sk-row"><div class="skeleton" style="height:12px;width:22%"></div><div class="skeleton" style="height:20px;width:88%"></div><div class="skeleton" style="height:12px;width:64%"></div></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Reader pane: side pane on desktop, slide-over on tablet, full-screen sheet on phone -->
+    <section class="pane pane--reader" id="reader" aria-label="Story reader" tabindex="-1">
+      <div class="reader-empty" id="reader-empty">
+        <svg class="reader-empty__mark" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="4"/><path d="M13 17h16M13 23h22M13 29h18"/><circle cx="36" cy="16" r="3"/></svg>
+        <p class="reader-empty__title">Pick a story to read</p>
+        <p class="reader-empty__hint only-pointer">Use <span class="kbd">j</span> and <span class="kbd">k</span> to move through the list, <span class="kbd">?</span> for every shortcut.</p>
+        <p class="reader-empty__hint only-touch">Tap a story and it opens here. Swipe a story left to mark it read, right to save it for later.</p>
+      </div>
+      <div class="reader" id="reader-view" hidden></div>
+    </section>
+  </div>
+
+  <!-- Phone tab bar -->
+  <div class="mini-slot mini-slot--dock" id="mini-slot-dock"></div>
+  <nav class="tabbar" id="tabbar" aria-label="Sections">
+    <a class="tabbar__tab" href="#/view/briefing" data-tab="briefing"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-briefing"/></svg><span>Briefing</span></a>
+    <a class="tabbar__tab" href="#/feeds" data-tab="feeds"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder"/></svg><span>Feeds</span></a>
+    <a class="tabbar__tab" href="#/search" data-tab="search"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg><span>Search</span></a>
+    <a class="tabbar__tab" href="#/view/starred" data-tab="saved"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-star"/></svg><span>Saved</span></a>
+    <a class="tabbar__tab" href="#/listen" data-tab="listen"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-headphones"/></svg><span>Listen</span><span class="tabbar__badge" id="listen-badge" hidden></span></a>
+  </nav>
+
+  <!-- Dialogs (filled by their modules) -->
+  <dialog class="sheet sheet--tall" id="dlg-filters" aria-labelledby="dlg-filters-title"></dialog>
+  <dialog class="sheet" id="dlg-share" aria-labelledby="dlg-share-title"></dialog>
+  <dialog class="sheet sheet--tall" id="dlg-settings" aria-labelledby="dlg-settings-title"></dialog>
+  <dialog class="sheet" id="dlg-keys" aria-labelledby="dlg-keys-title"></dialog>
+  <dialog class="sheet" id="dlg-prompt" aria-labelledby="dlg-prompt-title"></dialog>
+
+  <div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div class="visually-hidden" id="announcer" aria-live="polite"></div>
+</body>
+</html>
