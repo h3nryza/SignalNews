@@ -1,6 +1,6 @@
 // SignalDesk service worker: app shell precache, network-first index, stale-while-revalidate shards.
 // Bump VERSION on every release that changes shell files.
-const VERSION = 'sd-2026-12-04.1';
+const VERSION = 'sd-2026-12-04.2';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const SHELL_FILES = [

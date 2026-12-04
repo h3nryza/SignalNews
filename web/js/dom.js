@@ -187,7 +187,18 @@ export function debounce(fn, ms) {
 }
 
 export const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-export const isPhone = () => window.matchMedia('(max-width: 699.98px)').matches;
+// Layout breakpoints (keep in step with app.css):
+//   < 700     phone: one column, tab bar, the reader is a full-screen sheet
+//   700-999   tablet: icon rail (expands as a drawer), list fills the width, reader slides over it
+//   1000-1279 icon rail, list fills the width; an open story splits the screen (list | reader)
+//   >= 1280   full rail (collapsible), same split behaviour
+const Q_PHONE = '(max-width: 699.98px)';
+const Q_SPLIT = '(min-width: 1000px)';
+const Q_WIDE = '(min-width: 1280px)';
+export const LAYOUT_QUERIES = [Q_PHONE, Q_SPLIT, Q_WIDE];
+export const isPhone = () => window.matchMedia(Q_PHONE).matches;
 export const isDesktop = () => window.matchMedia('(min-width: 1100px)').matches;
-/** Reader shows beside the list (desktop, or tablet landscape split). */
-export const isSplit = () => window.matchMedia('(min-width: 1100px), (min-width: 960px) and (orientation: landscape)').matches;
+/** An open story sits beside the list (otherwise it slides over it). */
+export const isSplit = () => window.matchMedia(Q_SPLIT).matches;
+/** Wide enough for the full, labelled rail (unless the user collapsed it). */
+export const isWide = () => window.matchMedia(Q_WIDE).matches;

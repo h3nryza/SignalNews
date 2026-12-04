@@ -141,6 +141,7 @@ Each source needs a `url` or a type-specific key such as `channel`, `subreddit`,
 ## Documentation
 
 - [User guide](docs/user-guide.md): subscriptions, reading, the query language, sync, the builder, self-hosting and troubleshooting
+- [Known problems](docs/problems.md): sites that block automated readers, YouTube and Spotify limits, and workarounds
 - [Architecture](docs/architecture.md): the `feeds.yaml` schema, data formats and the container API
 - [Tasks](docs/tasks.md): the requirements and their status
 - [Project log](docs/log.md): what was built, and by whom

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // docs/log.md -> docs/newsletter/<YYYY>-W<ww>.md   (idempotent)
+// The weekly digest is user-facing: entries pass through toPublicEntry() (no agents, sessions or datelines).
 // usage: node scripts/newsletter.mjs [--week last|current|all|YYYY-Www] [--log docs/log.md] [--out docs/newsletter]
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseLog, groupByIsoWeek, renderIssueMarkdown, parseOpenTasks, isoWeekOf, isoWeekRange } from './lib/log-parser.mjs';
+import { parseLog, toPublicEntries, groupByIsoWeek, renderIssueMarkdown, isoWeekOf, isoWeekRange } from './lib/log-parser.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -26,10 +27,9 @@ export function weekKeyFor(spec, now = new Date()) {
 }
 
 export function run({ week = 'last', logPath = join(ROOT, 'docs/log.md'), outDir = join(ROOT, 'docs/newsletter'),
-  tasksPath = join(ROOT, 'docs/tasks.md'), siteUrl = 'https://h3nryza.github.io/Claude_SignalDesk/', now = new Date() } = {}) {
-  const entries = parseLog(readFileSync(logPath, 'utf8'));
+  siteUrl = 'https://h3nryza.github.io/Claude_SignalDesk/', now = new Date() } = {}) {
+  const entries = toPublicEntries(parseLog(readFileSync(logPath, 'utf8')));
   const weeks = groupByIsoWeek(entries);
-  const openTasks = existsSync(tasksPath) ? parseOpenTasks(readFileSync(tasksPath, 'utf8')) : [];
   let targets;
   if (week === 'all') targets = weeks;
   else {
@@ -46,7 +46,7 @@ export function run({ week = 'last', logPath = join(ROOT, 'docs/log.md'), outDir
       continue;
     }
     const file = join(outDir, `${w.key}.md`);
-    const md = renderIssueMarkdown(w, w.entries, { openTasks, siteUrl });
+    const md = renderIssueMarkdown(w, w.entries, { siteUrl });
     const prev = existsSync(file) ? readFileSync(file, 'utf8') : null;
     if (prev !== md) writeFileSync(file, md);
     written.push({ file, changed: prev !== md });

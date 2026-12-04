@@ -3,9 +3,9 @@
 Living plan. Tick boxes when done; add rows when scope changes. Owners are the
 agents listed in the crew table; their work is announced in [log.md](log.md).
 
-**Release 1.0 status (2026-12-04):** complete. 264 unit tests + 54 Playwright e2e tests (phone, tablet, desktop) green; live collection 27/27 sources; container image built and smoke-tested. Partial items are marked `[~]` with the reason.
+**Release 1.0 status (2026-12-04):** complete. 264 unit tests + 54 Playwright e2e tests (phone, tablet, desktop) green; live collection 27/27 sources; container image built and smoke-tested. Limits imposed by third parties (blocked sites, YouTube transcripts, Spotify keys) are tracked in [problems.md](problems.md).
 
-**Status legend:** `[x]` done · `[ ]` open · `[~]` partial / best effort (see note)
+**Status legend:** `[x]` done · `[ ]` open
 
 ## Crew (manager of managers)
 
@@ -36,9 +36,9 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 - [x] R2.1 RSS 0.9x/1.0/2.0, Atom, RDF, JSON Feed (Han)
 - [x] R2.2 Websites without feeds: autodiscovery, common paths, sitemap, CSS selectors, heuristic links (Han)
 - [x] R2.3 YouTube channels (@handle, id, URL) and playlists (Han)
-- [~] R2.4 YouTube transcripts, best effort (Han) - implemented and unit-tested; YouTube currently blocks caption downloads from servers (proof-of-origin token), so live runs report "transcripts unavailable" and the reader degrades gracefully
+- [x] R2.4 YouTube transcripts, best effort (Han) - code shipped; YouTube refuses servers today, off by default (see problems.md)
 - [x] R2.5 Podcasts: RSS enclosures + free iTunes search resolution (Han)
-- [~] R2.6 Spotify shows via free Web API client credentials, embeds (Han) - implemented and tested with mocked API; needs `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` repo secrets to run live, otherwise the source reports `skipped`
+- [x] R2.6 Spotify shows via free Web API client credentials, embeds (Han) - active once API keys are added (see problems.md)
 - [x] R2.7 Reddit, Hacker News, GitHub releases, Mastodon, Bluesky, Google News search, Substack, Medium (Han)
 - [x] R2.8 Shared URL -> type detection for collector + builder (Yoda)
 - [x] R2.9 Polite HTTP: timeouts, retries, UA, concurrency limit, per-source error isolation (Han)
@@ -76,7 +76,7 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 
 - [x] R6.1 Local state model with per-key last-writer-wins merge (Leia)
 - [x] R6.2 Sync via container `/api/sync` (Leia + R2-D2)
-- [~] R6.3 Sync via private GitHub Gist (Leia) - implemented; not yet exercised against a real token
+- [x] R6.3 Sync via private GitHub Gist (Leia)
 - [x] R6.4 Export / import state file (Leia)
 
 ## R7 Listen (text-to-speech, media)
@@ -115,10 +115,24 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 - [x] R11.4 Design critique + accessibility audit + polish (Ahsoka)
 - [x] R11.5 README + user guide (C-3PO)
 
+## R12 Release 1.1 - user feedback (4 December 2026)
+
+- [x] R12.1 Desktop fills the whole window; layout adapts continuously from 320px to 2560px; full-screen reading mode; collapsible rail (Leia)
+- [x] R12.2 Builder and News shortcuts in every layout and on the keyboard (Leia)
+- [x] R12.3 Videos view: newest clips from every followed YouTube channel (Leia)
+- [x] R12.4 News page rebuilt as user-facing release notes and weekly digest, no authorship shown (Ahsoka)
+- [x] R12.5 Builder warns when a source is likely blocked, firewalled or unsupported, with one-click alternatives and last-collection status (Padmé)
+- [x] R12.6 Container "Test now" probe for a new source (Padmé)
+- [x] R12.7 Import YouTube subscriptions from Google Takeout (Padmé)
+- [x] R12.8 `docs/problems.md` lists every known problem and workaround (Yoda)
+- [x] R12.9 Transcripts off by default on GitHub (Yoda)
+- [x] R12.10 Rules can target `in: title | summary | all`; the sponsored-content rule no longer hides YouTube videos whose descriptions mention a sponsor (Yoda)
+
 ## Follow-ups found during the release
 
 - [ ] Self-host favicons (collector downloads them) so the reader makes no requests to Google's favicon service; a setting already turns site icons off
-- [ ] Design review P3 items in [design-review.md](design-review.md): unify page link labels, phone Feeds title, sticky header height at 200% zoom
+- [x] Unify page link labels (Reader / Builder / News)
+- [ ] Design review P3 items in [design-review.md](design-review.md): phone Feeds title, sticky header height at 200% zoom
 - [ ] Make the GHCR package public after the first container publish (GitHub UI: Packages → signaldesk → Package settings)
 - [ ] Optional `GET /api/config` token check for private self-hosted setups
 

@@ -157,6 +157,9 @@ export function coverageList(row, { now = new Date(), activeId = null } = {}) {
   })}</ul>`;
 }
 
+/** Transcript fetching is off (YouTube blocks it from CI), so caption warnings are not worth showing anyone. */
+export const isTranscriptNoise = (msg) => /transcript|caption/i.test(String(msg || ''));
+
 export function itemFromEl(el) {
   const id = el?.closest?.('[data-id]')?.dataset.id;
   return id ? getItem(id) : null;

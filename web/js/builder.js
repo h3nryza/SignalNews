@@ -7,7 +7,8 @@ import * as M from './lib/yaml-model.js';
 import { renderSourcesPanel, openSourceSheet, openFolderSheet } from './builder-sources.js';
 import { renderRulesPanel, renderTrustPanel, renderSettingsPanel, compileRule } from './builder-panels.js';
 import { createOutput } from './builder-output.js';
-import { openStart, importText, readFile } from './builder-start.js';
+import { openStart, importText, readFile, looksLikeTakeout } from './builder-start.js';
+import { loadCollection } from './builder-assess.js';
 import { promptSheet } from './builder-dom.js';
 
 const DRAFT_KEY = 'signaldesk:builder:draft:v1';
@@ -53,6 +54,8 @@ const ctx = {
   issues: new Map(),
   diff: { count: 0, changes: [] },
   loadedFrom: '',
+  container: false,
+  collection: null,
   baselineYaml: '',
   toast,
   tags: () => M.allTags(state.config).map((t) => t.tag),
@@ -237,7 +240,7 @@ window.addEventListener('drop', async (e) => {
   const f = e.dataTransfer.files[0]; if (!f) return;
   try {
     const text = await readFile(f);
-    if (ctx.startSheet && /<opml|<outline/i.test(text)) ctx.startSheet.summary(text, f.name); else { ctx.startSheet?.close(); importText(ctx, text, f.name); }
+    if (ctx.startSheet && /<opml|<outline/i.test(text)) ctx.startSheet.summary(text, f.name); else if (ctx.startSheet && looksLikeTakeout(text)) ctx.startSheet.youtube(text, f.name); else { ctx.startSheet?.close(); importText(ctx, text, f.name); }
   } catch { toast('Could not read that file.', { tone: 'bad' }); }
 });
 
@@ -261,7 +264,8 @@ async function boot() {
   // container mode?
   let container = false;
   try { if (/github\.io$/.test(location.hostname)) throw new Error('static host'); const j = JSON.parse(await fetchText('api/health', 1500)); container = j?.mode === 'container' && j.ok !== false; } catch { container = false; }
-  output.setContainer(container);
+  output.setContainer(container); ctx.container = container;
+  loadCollection().then((idx) => { if (idx) { ctx.collection = { index: idx }; renderPanel(); } });
 
   let text = null; let from = '';
   if (container) { try { text = await fetchText('api/config'); from = 'from this server'; } catch { /* fall back to the static copy */ } }

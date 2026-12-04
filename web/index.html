@@ -31,7 +31,12 @@
       <div class="rail__brand">
         <svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brandmark__bg"/><path class="brandmark__ink" d="M8 10h11M8 15.5h16M8 21h12"/><circle class="brandmark__dot" cx="24" cy="10" r="3"/></svg>
         <span class="rail__title" id="app-title">SignalDesk</span>
+        <button class="rail__toggle" type="button" data-action="rail-toggle" id="rail-toggle" aria-controls="rail" aria-expanded="true" aria-label="Collapse sidebar" data-tip="Collapse sidebar ( [ )"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sidebar"/></svg></button>
       </div>
+      <ul class="rail__quick only-phone" aria-label="Shortcuts">
+        <li><a class="quick" href="builder.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-builder"/></svg><span class="quick__text"><span class="quick__label">Builder</span><span class="quick__sub">Add and edit sources</span></span></a></li>
+        <li><a class="quick" href="news.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg><span class="quick__text"><span class="quick__label">News</span><span class="quick__sub">Product updates</span></span></a></li>
+      </ul>
       <div class="rail__scroll" id="rail-scroll">
         <div class="rail__loading" aria-hidden="true">
           <div class="skeleton" style="height:14px;width:70%"></div>
@@ -42,14 +47,14 @@
       <div class="rail__foot">
         <div class="mini-slot" id="mini-slot-rail"></div>
         <div class="rail__links">
-          <button class="rail__link" type="button" data-action="settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings"/></svg><span>Settings</span><span class="sync-dot" id="sync-dot-rail" hidden></span></button>
-          <a class="rail__link" href="builder.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-rss"/></svg><span>Manage subscriptions</span></a>
-          <a class="rail__link" href="news.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg><span>What's new</span></a>
+          <button class="rail__link" type="button" data-action="settings" data-tip="Settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings"/></svg><span class="rail__link-label">Settings</span><span class="sync-dot" id="sync-dot-rail" hidden></span></button>
         </div>
       </div>
     </nav>
 
-    <!-- List pane -->
+    <div class="rail-scrim" id="rail-scrim" data-action="rail-close" hidden></div>
+
+    <!-- List pane: fills everything right of the rail until a story opens -->
     <main class="pane pane--list" id="list" tabindex="-1" aria-labelledby="view-title">
       <header class="list-head" id="list-head">
         <div class="list-head__top">
@@ -100,14 +105,8 @@
       </div>
     </main>
 
-    <!-- Reader pane: side pane on desktop, slide-over on tablet, full-screen sheet on phone -->
+    <!-- Reader pane: beside the list on wide screens, slide-over on tablet, full-screen sheet on phone; full-screen reading on demand -->
     <section class="pane pane--reader" id="reader" aria-label="Story reader" tabindex="-1">
-      <div class="reader-empty" id="reader-empty">
-        <svg class="reader-empty__mark" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="4"/><path d="M13 17h16M13 23h22M13 29h18"/><circle cx="36" cy="16" r="3"/></svg>
-        <p class="reader-empty__title">Pick a story to read</p>
-        <p class="reader-empty__hint only-pointer">Use <span class="kbd">j</span> and <span class="kbd">k</span> to move through the list, <span class="kbd">?</span> for every shortcut.</p>
-        <p class="reader-empty__hint only-touch">Tap a story and it opens here. Swipe a story left to mark it read, right to save it for later.</p>
-      </div>
       <div class="reader" id="reader-view" hidden></div>
     </section>
   </div>
@@ -129,6 +128,7 @@
   <dialog class="sheet" id="dlg-keys" aria-labelledby="dlg-keys-title"></dialog>
   <dialog class="sheet" id="dlg-prompt" aria-labelledby="dlg-prompt-title"></dialog>
 
+  <div class="tip" id="tip" aria-hidden="true" hidden></div>
   <div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
   <div class="visually-hidden" id="announcer" aria-live="polite"></div>
 </body>

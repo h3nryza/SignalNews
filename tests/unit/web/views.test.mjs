@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupClusters, sortRows, selectBriefing, trendingScore, mostReadScore, outletNames, topFolder } from '../../../web/js/lib/views.js';
+import { groupClusters, sortRows, selectBriefing, trendingScore, mostReadScore, outletNames, topFolder, isVideo, briefingTopCount } from '../../../web/js/lib/views.js';
 
 const NOW = Date.parse('2026-12-04T12:00:00Z');
 const h = (hrs) => new Date(NOW - hrs * 3600000).toISOString();
@@ -63,3 +63,27 @@ test('outlet names include aggregator origins and unloaded cluster sources', () 
   assert.equal(topFolder('World News/South Africa'), 'World News');
   assert.equal(topFolder(null), null);
 });
+
+test('isVideo: type video or a YouTube player, nothing else', () => {
+  assert.equal(isVideo({ type: 'video', media: { kind: 'youtube' } }), true);
+  assert.equal(isVideo({ type: 'article', media: { kind: 'youtube' } }), true);
+  assert.equal(isVideo({ type: 'video', media: { kind: 'video', url: 'x.mp4' } }), true);
+  assert.equal(isVideo({ type: 'podcast', media: { kind: 'audio' } }), false);
+  assert.equal(isVideo({ type: 'article' }), false);
+  assert.equal(isVideo(null), false);
+});
+
+test('briefingTopCount fills whole grid rows around the lead story', () => {
+  assert.equal(briefingTopCount(1), 8); // single column: the classic list
+  for (let cols = 2; cols <= 10; cols++) {
+    const n = briefingTopCount(cols);
+    const others = n - 1;
+    // the lead takes a full row at 2 columns, a 2 x 2 block from 3 columns up
+    const cells = cols === 2 ? 2 + others : 4 + others;
+    assert.equal(cells % cols, 0, `${cols} columns: ${n} stories leave a ragged row`);
+    assert.ok(others >= 6, `${cols} columns: at least six stories beside the lead`);
+  }
+  assert.equal(briefingTopCount(0), 8);
+  assert.equal(briefingTopCount('x'), 8);
+});
+

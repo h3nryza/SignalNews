@@ -61,6 +61,7 @@ rules:                              # applied at collect time, in order
     add_tags: [ai]
   - name: No sponsored posts
     match: "sponsored|advertorial"
+    in: title                       # title | summary | all (default all)
     action: hide                    # hide | highlight | (default) tag-only
   - name: Breaking
     match: "breaking"
@@ -273,8 +274,16 @@ Implemented in `web/js/lib/query.js` as `parseQuery(str) -> AST` and
 
 **MOS EISLEY, 4 December 2026** - First paragraph: what shipped and why it matters.
 
-Second paragraph: details, a quote from the agent, what's next.
+Second paragraph: details and what's next, written for users.
+
+> Optional one-line in-character quote from the agent.
 ```
+
+`docs/log.md` is the internal record (agent, session, dateline). Everything
+public - `news.html`, `news.json`, `news.xml` and the weekly digest - is passed
+through `toPublicEntry()` in `scripts/lib/log-parser.mjs`, which removes the
+agent, session, dateline and `> ` quote lines. Write headlines and paragraphs
+about the product, never about the agents.
 
 `scripts/newsletter.mjs` parses these blocks, groups by ISO week and writes
 `docs/newsletter/<YYYY>-W<ww>.md`; `scripts/build.mjs` turns the same data into

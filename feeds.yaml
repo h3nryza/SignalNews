@@ -10,7 +10,7 @@ settings:
   retention_days: 30          # keep 30 or 90 days of items
   collect_time: "04:00"       # UTC, used by the self-hosted container
   max_items_per_source: 40
-  transcripts: true           # best-effort YouTube transcripts
+  transcripts: false          # YouTube blocks transcript downloads from GitHub; set true when self-hosting
   full_text: false
   site_url: https://h3nryza.github.io/Claude_SignalDesk/
   repo: h3nryza/Claude_SignalDesk
@@ -30,6 +30,7 @@ rules:
     action: highlight
   - name: No sponsored content
     match: "\\b(sponsored|advertorial|partner content)\\b"
+    in: title                 # video descriptions often mention sponsors; only hide sponsored headlines
     action: hide
 
 credibility:

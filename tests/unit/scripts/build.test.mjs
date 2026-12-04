@@ -65,8 +65,9 @@ test('buildNews and RSS escape content and keep ids unique', () => {
   const md = `### Dup <b>\n\n**Agent:** A · **Date:** 2026-12-01 · **Area:** x\n\nBody & "stuff" ]]> end\n\n### Dup <b>\n\n**Agent:** A · **Date:** 2026-12-01 · **Area:** x\n\nSecond\n`;
   const news = buildNews(md, '## S\n- [ ] T1 task (A)\n', NOW);
   assert.equal(new Set(news.entries.map((e) => e.id)).size, 2);
-  assert.equal(news.next[0].id, 'T1');
-  assert.equal(news.entries[0].bodyMd, 'Second', 'later log entry first on the same day');
+  assert.equal(news.next, undefined, 'internal tasks are never published');
+  assert.equal(news.entries[0].summaryHtml, '<p>Second</p>', 'later log entry first on the same day');
+  assert.equal(news.entries[0].agent, undefined);
   const rss = renderRss(news, { siteUrl: 'https://x.test/' });
   assert.ok(rss.includes('Dup &lt;b&gt;'));
   assert.ok(!rss.includes('<b>'));
@@ -84,7 +85,8 @@ test('newsletter writes issues idempotently', () => {
     assert.deepEqual(readdirSync(outDir), ['2026-W49.md']);
     assert.equal(w[0].changed, true);
     const first = readFileSync(join(outDir, '2026-W49.md'), 'utf8');
-    assert.match(first, /Week 49, 2026/);
+    assert.match(first, /^# SignalDesk weekly digest — week of 30 November 2026/);
+    assert.ok(!/\bA\b · |Agent|session|\*\*X, 4 December/.test(first), 'no agent, session or dateline in the digest');
     assert.ok(!first.includes('Two'));
     w = runNewsletter({ ...common, week: 'last' });
     assert.equal(w[0].changed, false);

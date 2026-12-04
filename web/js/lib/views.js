@@ -102,6 +102,23 @@ export function selectBriefing(items, { now = Date.now(), folderOf = () => null,
   return { top, folders: [...groups.entries()].filter(([, g]) => g.length).map(([name, g]) => ({ name, rows: g })) };
 }
 
+/** A video clip: an item of type video, or anything carrying a YouTube player. */
+export const isVideo = (it) => !!it && (it.type === 'video' || it.media?.kind === 'youtube');
+
+/**
+ * How many Top stories fill whole grid rows when the lead takes a 2 x 2 block (cols >= 3) or a
+ * full row (cols = 2): the briefing never ends on a ragged half-empty row. One column: the classic 8.
+ */
+export function briefingTopCount(cols) {
+  const c = Math.max(1, Math.floor(Number(cols) || 1));
+  if (c === 1) return 8;
+  const minOthers = 6;
+  let others = c === 2 ? 0 : 2 * c - 4;
+  while (others < minOthers) others += c;
+  return others + 1;
+}
+
+
 export function topFolder(path) {
   if (!path) return null;
   return String(path).split('/')[0] || null;

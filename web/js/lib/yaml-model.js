@@ -35,7 +35,7 @@ const SETTINGS_NOTES = {
 };
 const SOURCE_ORDER = ['name', 'id', 'type', 'url', 'channel', 'playlist', 'search', 'show', 'subreddit', 'repo', 'handle', 'query', 'selectors',
   'tags', 'enabled', 'max_items', 'weight', 'credibility', 'full_text', 'transcripts'];
-const RULE_ORDER = ['name', 'match', 'action', 'add_tags'];
+const RULE_ORDER = ['name', 'match', 'in', 'action', 'add_tags'];
 const SELECTOR_ORDER = ['item', 'title', 'link', 'summary', 'date', 'image'];
 
 let counter = 0;
@@ -172,6 +172,7 @@ export function cleanConfig(config) {
     for (const [k, v] of Object.entries(r)) {
       if (k.startsWith('_')) continue;
       if (k === 'action' && (v === 'tag' || !v)) continue;
+      if (k === 'in' && (v === 'all' || !v)) continue;
       const cv = cleanValue(v);
       if (!isEmpty(cv)) o[k] = cv;
     }

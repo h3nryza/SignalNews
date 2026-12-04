@@ -10,4 +10,8 @@ try {
     for (var i = 0; i < metas.length; i++) metas[i].content = p.theme === 'dark' ? '#0b0e13' : '#1c2331';
   }
   if (p.density === 'compact') document.documentElement.dataset.density = 'compact';
+  // reader: icon rail on tablets (or when collapsed on desktop) from the first frame; app.js keeps it in sync
+  var l = JSON.parse(localStorage.getItem('signaldesk:local:v1') || 'null') || {};
+  var mm = window.matchMedia;
+  if (mm && !mm('(max-width: 699.98px)').matches && (!mm('(min-width: 1280px)').matches || l.railCollapsed)) document.documentElement.classList.add('rail-mini');
 } catch (e) {}

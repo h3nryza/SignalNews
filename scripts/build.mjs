@@ -6,7 +6,7 @@ import { resolve, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import yaml from 'js-yaml';
-import { parseLog, groupByIsoWeek, weekTitle, countBy, parseOpenTasks, pickNext, mdInlineToHtml } from './lib/log-parser.mjs';
+import { parseLog, toPublicEntries, groupByIsoWeek, weekTitle, categoriesOf, mdInlineToHtml, slug } from './lib/log-parser.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -18,64 +18,60 @@ function arg(name, def) {
 const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cdata = (s) => `<![CDATA[${String(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
 
-export function slug(s) {
-  return String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-}
+export { slug };
 
+/**
+ * docs/log.md -> the public news.json. Only public fields leave this function:
+ * no agent, session, dateline, quotes or internal task ids (see toPublicEntry).
+ * `tasksMd` is accepted for backwards compatibility and ignored: the task list is internal.
+ */
 export function buildNews(logMd, tasksMd = '', now = new Date()) {
-  const parsed = parseLog(logMd);
-  const used = new Set();
-  const entries = parsed.map((e) => {
-    let id = `${e.date || 'undated'}-${slug(e.headline)}`;
-    while (used.has(id)) id += '-x';
-    used.add(id);
-    return { id, ...e, bodyHtml: mdInlineToHtml(e.bodyMd) };
-  });
+  const entries = toPublicEntries(parseLog(logMd)).map((e) => ({
+    id: e.id,
+    date: e.date,
+    area: e.area,
+    category: e.category,
+    headline: e.headline,
+    summaryHtml: mdInlineToHtml(e.summaryMd),
+    detailHtml: mdInlineToHtml(e.detailMd),
+  }));
   const weeks = groupByIsoWeek(entries);
-  const openTasks = parseOpenTasks(tasksMd);
-  const next = pickNext(openTasks, 6).map((t) => ({ id: t.id, text: t.text.replace(/`/g, ''), owner: t.owner }));
   // newest first overall (date, then later log position first)
   const order = new Map(entries.map((e, i) => [e.id, i]));
   entries.sort((a, b) => (a.date === b.date ? order.get(b.id) - order.get(a.id) : a.date < b.date ? 1 : -1));
   for (const e of entries) e.week = weeks.find((w) => w.entries.some((x) => x.id === e.id))?.key || null;
   return {
-    version: 1,
+    version: 2,
     generatedAt: now.toISOString(),
     entries,
-    areas: countBy(entries, 'area').map(([name, count]) => ({ name, count })),
-    agents: countBy(entries, 'agent').map(([name, count]) => ({ name, count })),
+    categories: categoriesOf(entries),
     weeks: weeks.map((w) => ({
       key: w.key, year: w.year, week: w.week, start: w.start, end: w.end, title: weekTitle(w), count: w.entries.length,
-      areas: countBy(w.entries, 'area').map(([name, count]) => ({ name, count })),
-      agents: countBy(w.entries, 'agent').map(([name]) => name),
+      categories: categoriesOf(w.entries),
       entryIds: w.entries.map((e) => e.id),
     })),
-    next,
   };
 }
 
-export function renderRss(news, { siteUrl, title = 'SignalDesk project news' }) {
+export function renderRss(news, { siteUrl, title = 'SignalDesk: what’s new' }) {
   const base = siteUrl.replace(/\/?$/, '/');
   const items = news.entries.map((e) => {
     const pub = e.date ? new Date(`${e.date}T12:00:00Z`).toUTCString() : '';
-    const html = (e.dateline ? `<p><strong>${xml(e.dateline)}</strong></p>` : '') + e.bodyHtml
-      + `<p><em>${xml(e.agent)} &middot; ${xml(e.area)}</em></p>`;
     return `    <item>
       <title>${xml(e.headline)}</title>
       <link>${xml(`${base}news.html#${e.id}`)}</link>
       <guid isPermaLink="false">signaldesk:${xml(e.id)}</guid>
       ${pub ? `<pubDate>${pub}</pubDate>` : ''}
-      <category>${xml(e.area)}</category>
-      <dc:creator>${xml(e.agent)}</dc:creator>
-      <description>${cdata(html)}</description>
+      <category>${xml(e.category)}</category>
+      <description>${cdata(e.summaryHtml + e.detailHtml)}</description>
     </item>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${xml(title)}</title>
     <link>${xml(`${base}news.html`)}</link>
-    <description>Press releases from the SignalDesk crew, generated from the mission log.</description>
+    <description>Product updates and release notes for SignalDesk.</description>
     <language>en</language>
     <lastBuildDate>${new Date(news.generatedAt).toUTCString()}</lastBuildDate>
     <atom:link href="${xml(`${base}news.xml`)}" rel="self" type="application/rss+xml"/>
@@ -154,10 +150,9 @@ export function build({ data = 'data', out = 'dist', root = ROOT, env = process.
 
   // news
   const logPath = join(root, 'docs/log.md');
-  const tasksPath = join(root, 'docs/tasks.md');
-  const news = buildNews(existsSync(logPath) ? readFileSync(logPath, 'utf8') : '', existsSync(tasksPath) ? readFileSync(tasksPath, 'utf8') : '', now);
+  const news = buildNews(existsSync(logPath) ? readFileSync(logPath, 'utf8') : '', '', now);
   writeFileSync(join(outDir, 'news.json'), JSON.stringify(news));
-  writeFileSync(join(outDir, 'news.xml'), renderRss(news, { siteUrl, title: `${settings.title || 'SignalDesk'} project news` }));
+  writeFileSync(join(outDir, 'news.xml'), renderRss(news, { siteUrl, title: `${settings.title || 'SignalDesk'}: what’s new` }));
 
   const commit = gitCommit(root, env);
   const swPath = join(outDir, 'sw.js');

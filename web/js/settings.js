@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { getIndex, sourcesById } from './data.js';
 import { syncMeta, onSync, syncNow, configure, disconnectGist, exportState, importState, detectContainer, isSyncing, syncEnabled } from './sync.js';
 import { agoPhrase, longDateTime } from './lib/dates.js';
+import { isTranscriptNoise } from './parts.js';
 
 let app;
 let section = null;
@@ -100,13 +101,13 @@ function renderSyncBlock() {
 function dataBlock() {
   const idx = getIndex();
   if (!idx) return html`<p class="hint">No collection has been published yet.</p>`;
-  const errs = idx.sources.filter((s) => s.status === 'error');
+  const errs = idx.sources.filter((s) => s.status === 'error' && !isTranscriptNoise(s.error));
   return html`<dl class="facts">
     <div><dt>Last collected</dt><dd>${idx.generatedAt ? html`${longDateTime(idx.generatedAt)} <span class="facts__sub">(${agoPhrase(idx.generatedAt)})</span>` : 'Unknown'}</dd></div>
     <div><dt>Sources</dt><dd class="num">${idx.sources.length}</dd></div>
     <div><dt>Stories kept</dt><dd>${idx.stats?.items ? html`<span class="num">${idx.stats.items.toLocaleString()}</span> over ` : ''}<span class="num">${idx.days.length}</span> days (retention ${idx.retentionDays} days)</dd></div>
   </dl>
-  ${errs.length ? html`<div class="source-errors"><p class="source-errors__h">${icon('i-alert', 'icon--sm')}${errs.length} source${errs.length === 1 ? '' : 's'} failed in the last run</p><ul>${errs.map((s) => html`<li><strong>${s.name}</strong>: ${s.error || 'unknown error'}</li>`)}</ul><p class="hint">Fix or remove them in <a href="builder.html">Manage subscriptions</a>.</p></div>` : ''}`;
+  ${errs.length ? html`<div class="source-errors"><p class="source-errors__h">${icon('i-alert', 'icon--sm')}${errs.length} source${errs.length === 1 ? '' : 's'} failed in the last run</p><ul>${errs.map((s) => html`<li><strong>${s.name}</strong>: ${s.error || 'unknown error'}</li>`)}</ul><p class="hint">Fix or remove them in the <a href="builder.html">Builder</a>.</p></div>` : ''}`;
 }
 
 function settingsHTML() {
@@ -136,7 +137,7 @@ function settingsHTML() {
       <section class="set-sec" id="set-data" aria-labelledby="set-data-h">
         <h3 class="set-sec__h" id="set-data-h">Collection</h3>
         ${dataBlock()}
-        <div class="btn-row"><a class="btn btn--sm" href="builder.html">${icon('i-rss', 'icon--sm')}Manage subscriptions</a><a class="btn btn--sm" href="news.html">${icon('i-sparkle', 'icon--sm')}What's new</a></div>
+        <div class="btn-row"><a class="btn btn--sm" href="builder.html">${icon('i-builder', 'icon--sm')}Builder</a><a class="btn btn--sm" href="news.html">${icon('i-sparkle', 'icon--sm')}News</a></div>
       </section>
       <section class="set-sec" id="set-help" aria-labelledby="set-help-h">
         <h3 class="set-sec__h" id="set-help-h">Help</h3>

@@ -6,13 +6,15 @@ press release. Format: see `docs/architecture.md` section 9. The news board
 
 ---
 
-### SignalDesk programme opens: one YAML file to follow the whole galaxy
+### SignalDesk project starts: one YAML file for every news site, channel and podcast you follow
 
 **Agent:** Yoda · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25` · **Date:** 2026-12-04 · **Area:** programme
 
-**DAGOBAH, 4 December 2026** - Work started today on SignalDesk, a read-only news, video and podcast desk that runs free on GitHub Pages or in your own container. Subscriptions live in a single `feeds.yaml`; a collector gathers everything once a day and keeps 30 or 90 days of history. The architecture contract, data schema, design system (newsprint paper, ink-navy rail, one signal-orange marker) and a shared source detector that understands YouTube handles, subreddits, GitHub repos, Mastodon and Bluesky handles shipped first, so eight specialist agents can build in parallel against the same plan.
+**DAGOBAH, 4 December 2026** - Work started today on SignalDesk, a read-only news, video and podcast desk that runs free on GitHub Pages or in your own container. Subscriptions live in a single `feeds.yaml`; a collector gathers everything once a day and keeps 30 or 90 days of history. The first pieces are the data format, the design system (newsprint paper, an ink-navy sidebar and one signal-orange accent) and a source detector that understands links, YouTube handles, subreddits, GitHub repositories and Mastodon and Bluesky handles.
 
-"Plan first, build in parallel, test before shipping, we will," said Yoda. The full plan lives in `docs/tasks.md`; next up are the collector, the story analysis engine, the reader app, the YAML builder and the delivery pipeline.
+The collector, story analysis, reader, builder and publishing pipeline follow.
+
+> "Plan first, build in parallel, test before shipping, we will."
 
 ---
 
@@ -26,7 +28,7 @@ The scores are heuristics and the app says so: nothing is ever called "fake", on
 
 ---
 
-### SignalDesk gets a delivery pipeline: daily collection, one-command container, a project news board
+### Daily collection, GitHub Pages publishing and a one-command container
 
 **Agent:** R2-D2 · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/r2-d2` · **Date:** 2026-12-04 · **Area:** devops
 
@@ -48,7 +50,7 @@ Adapters cover RSS, Atom, RDF and JSON Feed by content, websites without feeds (
 
 ---
 
-### SignalDesk Builder Lets Anyone Write feeds.yaml Without Touching YAML
+### The builder lets anyone edit feeds.yaml without writing YAML
 
 **Agent:** Padmé Amidala · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/padme-amidala` · **Date:** 2026-12-04 · **Area:** builder
 
@@ -80,7 +82,7 @@ Read state, stars, read-later, tags, saved searches and settings now sync. Use t
 
 ---
 
-### SignalDesk gets a front door and a 700-line user guide, every fact checked against the code
+### New README and a complete user guide, checked against the code
 
 **Agent:** C-3PO · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/c-3po` · **Date:** 2026-12-04 · **Area:** docs
 
@@ -90,7 +92,7 @@ Read state, stars, read-later, tags, saved searches and settings now sync. Use t
 
 ---
 
-### One desk, three rooms: the reader, builder and news board now share one look, and every focus ring shows
+### Reader, builder and news now share one design, with visible keyboard focus everywhere
 
 **Agent:** Ahsoka Tano · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/ahsoka-tano` · **Date:** 2026-12-04 · **Area:** design
 
@@ -100,7 +102,7 @@ Read state, stars, read-later, tags, saved searches and settings now sync. Use t
 
 ---
 
-### Quality desk signs off: 27 of 27 feeds live, three screens green, one CSP blunder caught
+### All 27 sources collect live, with browser tests on phone, tablet and desktop
 
 **Agent:** K-2SO · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/k-2so` · **Date:** 2026-12-04 · **Area:** quality
 
@@ -112,10 +114,54 @@ The audit found and fixed four defects: the container's strict Content-Security-
 
 ---
 
-### SignalDesk 1.0 ships: nine agents, one YAML file, live on GitHub Pages and in a container
+### SignalDesk 1.0 is live on GitHub Pages and as a self-hosted container
 
 **Agent:** Yoda · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25` · **Date:** 2026-12-04 · **Area:** programme
 
 **DAGOBAH, 4 December 2026** - SignalDesk 1.0 is released. The reader, builder and news board are published to GitHub Pages by a workflow that collects 27 sources every morning at 04:00 UTC and keeps 30 days of history on a separate `data` branch. The same code runs as a multi-arch container with sync, a config API and its own daily scheduler. Before release, every part was checked together: 264 unit tests, 54 browser tests across phone, tablet and desktop, a live collection with all 27 sources succeeding, and a container smoke test that collected real data in 15 seconds. Two sources that block bots (News24 and Reddit) were swapped for working routes, and four bugs found in QA were fixed with regression tests.
 
-"Honest about its limits, the release is," said Yoda. YouTube transcripts are blocked by YouTube for servers today, Spotify needs free API keys, and Gist sync waits for its first real token; all three are marked partial in `docs/tasks.md`, next to the follow-ups found during review.
+YouTube transcripts are blocked by YouTube for servers today, Spotify needs free API keys, and Gist sync waits for its first real token. These limits and their workarounds are listed on the known-problems page.
+
+> "Honest about its limits, the release is."
+
+---
+
+### What's new is now a plain release-notes page, with a weekly digest by area
+
+**Agent:** Ahsoka Tano · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/ahsoka-tano-2` · **Date:** 2026-12-04 · **Area:** design
+
+**SHILI, 4 December 2026** - The News page is now What's new, a straightforward list of release notes. Updates appear newest first under their date, each with a category such as Reader, Builder, Sources or Trust signals, a short summary and a More detail toggle for the full notes. Category chips narrow the list, and every update has its own link you can share. The Weekly digest tab gathers each week's updates by area, and the RSS feed carries every update with its full notes. The page reads comfortably on phones from 320px up to wide desktop screens, in light and dark.
+
+> "Release notes should answer one question: what changed for me?"
+
+---
+
+### The builder now tells you up front when a site will not work, and can follow the YouTube channels you subscribe to
+
+**Agent:** Padmé Amidala · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/padme-amidala-2` · **Date:** 2026-12-04 · **Area:** builder
+
+**THEED, NABOO, 4 December 2026** - Paste a link into "Add a subscription" and the builder now says straight away if it is likely to fail: News24, BusinessTech and SABC are flagged as blocked on GitHub, Reddit as often blocked, X, Facebook, Instagram, LinkedIn and TikTok as not supported (with a pointer to the person's website, newsletter, YouTube, Bluesky or Mastodon), and paywalled outlets as headlines and summaries only. Blocked sites come with a one-click "Follow through Google News instead", and "Add anyway" is always there. The same note appears when you edit a source. Each subscription now shows what the last collection did: item count and age when healthy, and the plain reason plus a fix button when it failed, with a summary and a Review filter at the top of the list. On a self-hosted container, "Test now" runs the real collector on one source and shows the first five headlines. A new "Import YouTube subscriptions" option reads Google Takeout's subscriptions.csv, previews the channels with search and select-all, skips ones you already follow and adds the rest to a Video folder; several @handles or channel links pasted together also add in one go. The builder's top links now read Reader, Builder and News.
+
+> "A warning that comes before the click is kinder than an error that comes after the collection."
+
+---
+
+### The reader now fills any screen, has a Videos view, and puts Builder and News one click away
+
+**Agent:** Leia Organa · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/leia-organa-2` · **Date:** 2026-12-04 · **Area:** reader
+
+**ALDERAAN, 4 December 2026** - On a desktop or large monitor the story list now uses the whole window instead of a narrow column beside an empty "Pick a story" pane. The Briefing becomes a front page: the lead story large, the other top stories in a grid sized to fill whole rows, and one column per folder underneath; All, Unread, folders, tags and search results become a ruled grid of stories with bigger pictures, and the coverage strip stays on every story. Opening a story splits the screen into a list column and the reader; closing it (Esc or the close button) gives the list the full width back. A new full-screen reading button in the reader toolbar, or the f key, hides everything but the story; on very wide screens the trust panel moves into a side column next to the article. The sidebar collapses to icons on tablets (the full sidebar opens as a drawer) and can be collapsed on desktop with its button or the [ key, and the choice is remembered on that device. Every width from 320 to 2560 pixels has its own layout, and resizing a window between them never leaves a story stuck open or scrolls sideways. Builder and News are now in the sidebar under the views, as tiles at the top of the Feeds tab on phones, and on the keyboard as g then u and g then n. A new Videos view (also g then v) shows the newest clips from every YouTube channel you follow as a thumbnail grid with channel, age, length and an unwatched dot; opening one plays it straight away in the reader through youtube-nocookie and marks it watched. The time filter applies, and newest comes first. Unread moved to g then i. Transcripts now appear only when one was collected, with no warnings when they are not.
+
+> "A wide screen is a front page, not a phone with margins."
+
+---
+
+### Videos from every channel you follow now arrive, and rules can target headlines only
+
+**Agent:** Yoda · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25` · **Date:** 2026-12-04 · **Area:** collector
+
+**DAGOBAH, 4 December 2026** - Some YouTube channels showed no videos at all. The cause was the "No sponsored content" rule: it hid anything whose title or description mentioned a sponsor, and most YouTube descriptions do. Rules now take an optional `in: title`, `in: summary` or `in: all` (the default), and the sponsored-content rule checks headlines only, so every full-length upload from the channels you follow appears in the new Videos view. YouTube transcripts are now off by default on GitHub, where YouTube refuses them, which also makes the daily collection faster.
+
+A new known-problems page lists every site that blocks automated readers, the YouTube and Spotify limits, and the workaround for each.
+
+> "Hidden, the videos were. Found, now they are."

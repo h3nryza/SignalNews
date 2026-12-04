@@ -1,9 +1,11 @@
-// Rail navigation: views, saved searches, folder tree (with sources), tags.
+// Rail navigation: views, Builder / News shortcuts, saved searches, folder tree (with sources), tags.
+// The rail is full width on wide screens, icon-only on tablets (expandable as a drawer) and can be
+// collapsed on desktop; layout state lives in app.js (syncLayout), tooltips for the icon rail here.
 
 import { html, raw, icon, render, $, $$ } from './dom.js';
 import { store } from './store.js';
 import { getIndex } from './data.js';
-import { sourceMark } from './parts.js';
+import { sourceMark, isTranscriptNoise } from './parts.js';
 
 let app;
 const VIEWS = [
@@ -12,11 +14,17 @@ const VIEWS = [
   ['unread', 'Unread', 'i-unread'],
   ['trending', 'Trending', 'i-trending'],
   ['mostread', 'Most read', 'i-eye'],
+  ['videos', 'Videos', 'i-video'],
   ['starred', 'Starred', 'i-star'],
   ['later', 'Read later', 'i-later'],
 ];
 export const VIEW_LABELS = Object.fromEntries(VIEWS.map(([k, l]) => [k, l]));
 VIEW_LABELS.all = 'All stories';
+/** Pages outside the reader, first-class in the rail (and as tiles on the phone Feeds page). */
+export const SHORTCUTS = [
+  ['builder.html', 'Builder', 'i-builder', 'g u'],
+  ['news.html', 'News', 'i-sparkle', 'g n'],
+];
 
 export function initRail(appRef) {
   app = appRef;
@@ -69,16 +77,32 @@ function folderNode(f, counts, depth) {
     ${hasKids ? html`<ul class="tree" ${collapsed ? raw('hidden') : ''}>
       ${(f.children || []).map((c) => folderNode(c, counts, depth + 1))}
       ${srcs.map((s) => html`<li class="tree__item tree__item--src"><div class="tree__row"><span class="tree__toggle tree__toggle--none"></span>
-        <a class="nav__link nav__link--src" href="#/source/${encodeURIComponent(s.id)}" ${cur(isCurrent('source', s.id))}>${sourceMark(s, 'xs')}<span class="nav__label">${s.name}</span>${s.status === 'error' ? html`<span class="nav__warn" title="Last collection failed: ${s.error || 'error'}">${icon('i-alert', 'icon--xs')}<span class="visually-hidden">Collection error</span></span>` : ''}${count(counts.sources.get(s.id))}</a></div></li>`)}
+        <a class="nav__link nav__link--src" href="#/source/${encodeURIComponent(s.id)}" ${cur(isCurrent('source', s.id))}>${sourceMark(s, 'xs')}<span class="nav__label">${s.name}</span>${s.status === 'error' && !isTranscriptNoise(s.error) ? html`<span class="nav__warn" title="Last collection failed: ${s.error || 'error'}">${icon('i-alert', 'icon--xs')}<span class="visually-hidden">Collection error</span></span>` : ''}${count(counts.sources.get(s.id))}</a></div></li>`)}
     </ul>` : ''}
   </li>`;
+}
+
+function viewsNav(counts) {
+  const queueLen = app.queueLength();
+  const views = counts?.views || {};
+  return html`<ul class="nav nav--views" aria-label="Views">
+      ${VIEWS.map(([k, label, ic]) => {
+        const n = views[k] || 0;
+        const showN = k === 'unread' || k === 'starred' || k === 'later' || k === 'videos';
+        return html`<li><a class="nav__link" href="#/view/${k}" data-tip="${label}" ${cur(isCurrent('view', k))}>${icon(ic, 'icon--sm')}<span class="nav__label">${label}</span>${showN && n ? html`<span class="nav__count num">${n}<span class="visually-hidden">${k === 'unread' || k === 'videos' ? ' unread' : ''}</span></span>` : ''}</a></li>`;
+      })}
+      <li class="only-rail-listen"><a class="nav__link" href="#/listen" data-tip="Listen" ${cur(app.ui.route?.kind === 'listen')}>${icon('i-headphones', 'icon--sm')}<span class="nav__label">Listen</span>${queueLen ? html`<span class="nav__count num">${queueLen}<span class="visually-hidden"> in queue</span></span>` : ''}</a></li>
+    </ul>
+    <ul class="nav nav--shortcuts" aria-label="Shortcuts">
+      ${SHORTCUTS.map(([href, label, ic, keys]) => html`<li><a class="nav__link nav__link--page" href="${href}" data-tip="${label} (${keys})">${icon(ic, 'icon--sm')}<span class="nav__label">${label}</span><span class="nav__keys" aria-hidden="true">${keys}</span></a></li>`)}
+    </ul>`;
 }
 
 export function renderRail() {
   const idx = getIndex();
   const scroll = $('#rail-scroll');
   if (!idx) {
-    render(scroll, html`<p class="rail__empty">No collection yet.</p>`);
+    render(scroll, html`${viewsNav(null)}<p class="rail__empty">No collection yet.</p>`);
     return;
   }
   $('#app-title').textContent = idx.title || 'SignalDesk';
@@ -86,16 +110,8 @@ export function renderRail() {
   const saved = store.savedSearches().filter((s) => s.pinned !== false);
   const tags = idx.tags.slice(0, 40);
   const userTags = store.allUserTags();
-  const queueLen = app.queueLength();
   render(scroll, html`
-    <ul class="nav" aria-label="Views">
-      ${VIEWS.map(([k, label, ic]) => {
-        const n = k === 'all' ? counts.views.unread : k === 'unread' ? counts.views.unread : k === 'starred' ? counts.views.starred : k === 'later' ? counts.views.later : 0;
-        const showN = k === 'unread' || k === 'starred' || k === 'later';
-        return html`<li><a class="nav__link" href="#/view/${k}" ${cur(isCurrent('view', k))}>${icon(ic, 'icon--sm')}<span class="nav__label">${label}</span>${showN && n ? html`<span class="nav__count num">${n}</span>` : ''}</a></li>`;
-      })}
-      <li class="only-rail-listen"><a class="nav__link" href="#/listen" ${cur(app.ui.route?.kind === 'listen')}>${icon('i-headphones', 'icon--sm')}<span class="nav__label">Listen</span>${queueLen ? html`<span class="nav__count num">${queueLen}</span>` : ''}</a></li>
-    </ul>
+    ${viewsNav(counts)}
 
     <section class="rail__sec" aria-labelledby="rail-saved-h">
       <div class="rail__sechead"><h2 class="rail__h" id="rail-saved-h">Saved searches</h2><button class="rail__add" type="button" data-action="save-search" aria-label="Save current search">${icon('i-plus', 'icon--xs')}</button></div>

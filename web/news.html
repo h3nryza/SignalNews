@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SignalDesk Dispatch - project news</title>
-  <meta name="description" content="Press releases from the SignalDesk crew and the weekly newsletter, generated from the mission log.">
+  <title>What’s new · SignalDesk</title>
+  <meta name="description" content="Product updates and release notes for SignalDesk, with a weekly digest.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#1c2331" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="alternate" type="application/rss+xml" title="SignalDesk project news" href="news.xml">
+  <link rel="alternate" type="application/rss+xml" title="SignalDesk: what’s new" href="news.xml">
+  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/news.css">
@@ -19,46 +20,40 @@
   <script type="module" src="js/news.js"></script>
 </head>
 <body class="news">
-  <a class="skip-link btn" href="#main">Skip to the news</a>
+  <a class="skip-link btn" href="#main">Skip to updates</a>
 
   <header class="bar">
     <nav class="bar__nav" aria-label="SignalDesk">
-      <a class="bar__brand" href="index.html"><svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brandmark__bg"/><path class="brandmark__ink" d="M8 10h11M8 15.5h16M8 21h12"/><circle class="brandmark__dot" cx="24" cy="10" r="3"/></svg><span>SignalDesk</span></a>
+      <a class="bar__brand" href="index.html" aria-label="SignalDesk reader"><svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="brandmark__bg"/><path class="brandmark__ink" d="M8 10h11M8 15.5h16M8 21h12"/><circle class="brandmark__dot" cx="24" cy="10" r="3"/></svg><span>SignalDesk</span></a>
       <a href="index.html">Reader</a>
       <a href="builder.html">Builder</a>
       <a href="news.html" aria-current="page">News</a>
-      <a class="bar__rss" href="news.xml">
-        <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
-        <span><span class="bar__rss-long">Subscribe via </span>RSS</span>
-      </a>
     </nav>
   </header>
 
-  <div class="paper">
-    <header class="masthead">
-      <h1 class="masthead__title"><a href="news.html">SignalDesk Dispatch</a></h1>
-      <p class="masthead__sub">What the crew shipped, in their own words. Written from the mission log.</p>
-      <p class="masthead__meta" id="meta" aria-live="polite">Loading the latest edition</p>
+  <div class="page">
+    <header class="intro">
+      <h1 class="intro__title">What’s new</h1>
+      <p class="intro__desc">Product updates and release notes for SignalDesk, newest first.</p>
+      <a class="btn intro__rss" href="news.xml">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+        Subscribe via RSS
+      </a>
     </header>
 
-    <nav class="sections" aria-label="News sections">
-      <a href="#front" id="tab-front" data-view="front">Front page</a>
-      <a href="#issues" id="tab-issues" data-view="issues">Weekly newsletter</a>
+    <nav class="tabs" aria-label="What’s new sections">
+      <a href="#updates" data-view="updates">Updates</a>
+      <a href="#digest" data-view="digest">Weekly digest</a>
     </nav>
 
-    <div class="filters" id="filters" hidden>
-      <div class="filters__group edge-fade" role="group" aria-label="Filter by area" id="f-area"></div>
-      <div class="filters__group edge-fade" role="group" aria-label="Filter by agent" id="f-agent"></div>
-      <button class="btn btn--ghost filters__clear" id="f-clear" type="button" hidden>Clear filters</button>
-    </div>
+    <div class="cats edge-fade" id="cats" role="group" aria-label="Filter updates by category" hidden></div>
 
     <main id="main" tabindex="-1">
-      <p class="status" id="status" role="status">Loading news</p>
+      <p class="status" role="status">Loading updates</p>
     </main>
 
-    <footer class="colophon">
-      <p>Generated from <code>docs/log.md</code> at build time. Every release is signed by the agent that shipped it.</p>
-      <p><a href="news.xml">RSS feed</a> &middot; <a href="index.html">Back to the reader</a> &middot; <a href="builder.html">Open the builder</a></p>
+    <footer class="foot">
+      <p>New updates also arrive by <a href="news.xml">RSS</a>. Looking for your news? <a href="index.html">Open the reader</a>.</p>
     </footer>
   </div>
 </body>

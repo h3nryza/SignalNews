@@ -125,19 +125,19 @@ test('groupByIsoWeek orders weeks newest first and skips undated entries', () =>
   assert.equal(weeks[1].start, '2026-12-28');
 });
 
-test('renderIssueMarkdown builds a full issue', () => {
+test('renderIssueMarkdown builds a user-facing weekly digest', () => {
   const entries = parseLog(GOOD);
   const [week] = groupByIsoWeek(entries);
-  const tasks = parseOpenTasks('## R1 Config\n\n- [x] R1.1 done (Yoda)\n- [ ] R1.2 Loader (Han)\n- [ ] R1.3 Tags (Han)\n\n## R2 Next\n\n- [ ] R2.1 RSS (Han)\n');
+  const tasks = parseOpenTasks('## R1 Config\n\n- [ ] R1.2 Loader (Han)\n');
   const md = renderIssueMarkdown(week, week.entries, { openTasks: tasks, siteUrl: 'https://x.test/app' });
-  assert.match(md, /^# SignalDesk Weekly — Week 49, 2026\n/);
-  assert.match(md, /2 press releases/);
-  assert.match(md, /collector \(1\)/);
-  assert.match(md, /Han Solo and Leia Organa|Leia Organa and Han Solo/);
-  assert.match(md, /## First headline/);
-  assert.match(md, /\*\*MOS EISLEY, 4 December 2026\*\* - Shipped/);
-  assert.match(md, /## Coming next\n\n- R1\.2 Loader \(Han\)\n- R2\.1 RSS \(Han\)/);
+  assert.match(md, /^# SignalDesk weekly digest — week of 30 November 2026\n/);
+  assert.match(md, /Two updates shipped from 30 November to 6 December 2026, covering Reader and Sources\./);
+  assert.match(md, /## Sources\n\n### First headline\n\nShipped the thing\./);
+  assert.match(md, /## Reader\n\n### Second headline\n\nReader shipped\./);
   assert.match(md, /https:\/\/x\.test\/app\/news\.xml/);
+  for (const banned of ['Han Solo', 'Leia', 'MOS EISLEY', 'ALDERAAN', 'abc/han', 'session', 'Coming next', 'R1.2']) {
+    assert.ok(!md.includes(banned), `digest must not contain "${banned}"`);
+  }
   assert.equal(md, renderIssueMarkdown(week, week.entries, { openTasks: tasks, siteUrl: 'https://x.test/app' }), 'deterministic');
 });
 

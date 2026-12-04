@@ -32,3 +32,14 @@ test('hide drops the item, highlight flags it', () => {
   assert.equal(h.highlight, true);
   assert.ok(h.tags.includes('breaking'));
 });
+
+test('rules can be limited to the title with in: title', async () => {
+  const { compileRules, applyRules } = await import('../../../collector/lib/rules.js');
+  const rules = compileRules([{ name: 'No sponsored', match: '\\bsponsored\\b', action: 'hide', in: 'title' }]);
+  const video = { title: 'Scientists Said This Wave Was Impossible', summary: 'This video is sponsored by a VPN.', tags: [] };
+  const ad = { title: 'Sponsored: the best VPN of 2026', summary: '', tags: [] };
+  assert.equal(applyRules(video, rules), true);
+  assert.equal(applyRules(ad, rules), false);
+  const all = compileRules([{ match: '\\bsponsored\\b', action: 'hide' }]);
+  assert.equal(applyRules({ ...video, tags: [] }, all), false);
+});

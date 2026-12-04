@@ -1,5 +1,6 @@
 // Reader: story view with trust panel, media (YouTube facade, Spotify, podcast audio),
-// transcript, user tags, share/listen actions and next/previous.
+// transcript (only when one was collected), user tags, share/listen actions, next/previous
+// and the full-screen reading toggle.
 
 import { html, raw, icon, render, $, $$, esc, isSplit, isPhone, announce, prefersReducedMotion } from './dom.js';
 import { store } from './store.js';
@@ -140,12 +141,13 @@ function barHTML(item) {
   const read = store.isRead(item.id); const starred = store.isStarred(item.id); const later = store.isLater(item.id);
   const { prev, next } = app.neighbors(item.id);
   return html`<div class="reader__bar" role="toolbar" aria-label="Story actions">
-    <button class="icon-btn reader__back" type="button" data-action="close-reader" aria-label="Back to list">${icon(isPhone() ? 'i-arrow-left' : 'i-x')}</button>
+    <button class="icon-btn reader__back" type="button" data-action="close-reader" aria-label="${isPhone() ? 'Back to list' : 'Close story'}" title="${isPhone() ? 'Back to list' : 'Close story (Esc)'}">${icon(isPhone() ? 'i-arrow-left' : 'i-x')}</button>
     <div class="reader__nav">
       <button class="icon-btn" type="button" data-action="prev" ${prev ? '' : raw('disabled')} aria-label="Previous story (k)" title="Previous (k)">${icon('i-chevron-up')}</button>
       <button class="icon-btn" type="button" data-action="next" ${next ? '' : raw('disabled')} aria-label="Next story (j)" title="Next (j)">${icon('i-chevron-down')}</button>
     </div>
     <span class="reader__spacer"></span>
+    <button class="icon-btn reader__full" type="button" data-action="focus-mode" aria-pressed="${String(!!app.ui.focusMode)}" title="${app.ui.focusMode ? 'Exit full-screen reading (f or Esc)' : 'Full-screen reading (f)'}">${icon(app.ui.focusMode ? 'i-minimize' : 'i-maximize')}<span class="visually-hidden">Full-screen reading</span></button>
     <button class="icon-btn" type="button" data-action="toggle-read" aria-pressed="${read}" title="${read ? 'Mark unread' : 'Mark read'} (m)">${icon(read ? 'i-unread' : 'i-check')}<span class="visually-hidden">${read ? 'Mark unread' : 'Mark read'}</span></button>
     <button class="icon-btn" type="button" data-action="toggle-star" aria-pressed="${starred}" title="Star (s)">${icon('i-star')}<span class="visually-hidden">Star</span></button>
     <button class="icon-btn" type="button" data-action="toggle-later" aria-pressed="${later}" title="Read later (l)">${icon('i-later')}<span class="visually-hidden">Read later</span></button>
@@ -220,11 +222,10 @@ function transcriptHTML(text) {
 }
 
 /** Open (render) an item in the reader. */
-export async function showItem(item, { focus = false } = {}) {
+export async function showItem(item, { focus = false, autoplay = false } = {}) {
   current = item;
   const token = ++loadToken;
   const row = clusterRowFor(item);
-  $('#reader-empty').hidden = true;
   view.hidden = false;
   render(view, storyHTML(item, row));
   root.scrollTop = 0;
@@ -233,6 +234,9 @@ export async function showItem(item, { focus = false } = {}) {
   if (audio) audio.playbackRate = Number(audio.dataset.rate) || 1;
   if (focus) $('#story-title')?.focus({ preventScroll: true });
   announce(`Opened: ${item.title}`);
+  // opened from a Videos tile: the click was the request to play, so load the player straight away
+  const facade = autoplay ? view.querySelector('.facade[data-kind="youtube"]') : null;
+  if (facade) loadEmbed(facade);
 
   if (item.hasContent || item.hasTranscript) {
     try {
@@ -244,16 +248,28 @@ export async function showItem(item, { focus = false } = {}) {
         if (c?.html) bodyEl.append(sanitizeHtml(c.html, item.url));
         else if (c?.text) bodyEl.append(textToFragment(c.text));
         else if (item.summary) bodyEl.append(textToFragment(item.summary));
+        dropDuplicateHero(bodyEl);
         const words = c?.text || bodyEl.textContent;
         const rt = $('#story-readtime');
         if (rt && words && item.type !== 'video' && item.type !== 'podcast') rt.textContent = `${readingMinutes(words)} min read`;
       }
-      if (c?.transcript) render($('#story-transcript'), transcriptHTML(c.transcript));
+      // transcripts are optional (YouTube blocks caption downloads from CI): show the panel only when one exists, never a notice
+      if (item.hasTranscript && c?.transcript) render($('#story-transcript'), transcriptHTML(c.transcript));
     } catch {
       if (token !== loadToken) return;
       render($('#story-body'), html`${item.summary ? html`<p>${item.summary}</p>` : ''}<p class="story__partial">${icon('i-offline', 'icon--sm')}<span>The full text couldn't be loaded${navigator.onLine ? '' : ' while offline'}. <a href="${item.url}" target="_blank" rel="noopener noreferrer">Read it on the original site</a>.</span></p>`);
     }
   }
+}
+
+/** Many feeds repeat their lead picture as the first image of the article: show it once. */
+function dropDuplicateHero(bodyEl) {
+  const hero = view.querySelector('.story__hero img');
+  const first = bodyEl.querySelector('img');
+  if (!hero || !first) return;
+  const key = (u) => { try { const p = new URL(u, location.href).pathname; return p.split('/').pop().replace(/\.(jpe?g|png|webp|avif|gif)$/i, '').toLowerCase(); } catch { return ''; } };
+  const a = key(hero.getAttribute('src')); const b = key(first.getAttribute('src'));
+  if (a && a === b) view.querySelector('.story__hero')?.remove();
 }
 
 export function refreshBar() {
@@ -282,7 +298,6 @@ export function clearReader() {
   view.querySelectorAll('audio, video').forEach((m) => { try { m.pause(); } catch { /* ignore */ } });
   view.replaceChildren();
   view.hidden = true;
-  $('#reader-empty').hidden = false;
 }
 
 // ---------- events ----------

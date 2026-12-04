@@ -112,9 +112,14 @@ function validateRules(raw, errors, warnings) {
       if (RULE_ACTIONS.includes(r.action)) action = r.action;
       else { errors.push({ path: `${p}.action`, message: `action must be one of: hide, highlight, tag (got "${r.action}")` }); return; }
     }
+    let where = 'all';
+    if (r.in != null) {
+      if (['title', 'summary', 'all'].includes(r.in)) where = r.in;
+      else { errors.push({ path: `${p}.in`, message: `in must be one of: title, summary, all (got "${r.in}")` }); return; }
+    }
     const add_tags = tagList(r.add_tags, `${p}.add_tags`, errors);
     if (action === 'tag' && !add_tags.length) warnings.push({ path: p, message: 'rule has no add_tags and no action, so it does nothing' });
-    out.push({ name: isStr(r.name) ? r.name.trim() : `rule-${i + 1}`, match: r.match, add_tags, action });
+    out.push({ name: isStr(r.name) ? r.name.trim() : `rule-${i + 1}`, match: r.match, add_tags, action, in: where });
   });
   return out;
 }

@@ -1,16 +1,16 @@
 // SignalDesk reader: routing, view assembly, actions, keyboard, refresh.
 
-import { html, raw, icon, render, $, $$, toast, announce, openDialog, sheetHead, isPhone, isSplit, debounce, prefersReducedMotion } from './dom.js';
+import { html, raw, icon, render, $, $$, toast, announce, openDialog, sheetHead, isPhone, isSplit, isWide, LAYOUT_QUERIES, debounce, prefersReducedMotion } from './dom.js';
 import { store } from './store.js';
 import {
   loadIndex, getIndex, ensureDays, ensureIds, loadedItems, getItem, findItem, sourcesById, folderOfSource, findFolder, DataError,
 } from './data.js';
 import { resolveRange, shardsForRange, inRange, itemTime, RANGE_LABELS, agoPhrase } from './lib/dates.js';
 import { parseQuery, matchItem, isEmptyQuery } from './lib/query.js';
-import { groupClusters, sortRows, selectBriefing, topFolder } from './lib/views.js';
+import { groupClusters, sortRows, selectBriefing, topFolder, isVideo, briefingTopCount } from './lib/views.js';
 import { initList, renderList, refreshRows, setActive, setCursor, cursorId, orderedIds, allRows, rowForItem } from './list.js';
 import { initReader, showItem, clearReader, refreshBar, currentItem } from './reader.js';
-import { initRail, renderRail, markCurrent, VIEW_LABELS } from './rail.js';
+import { initRail, renderRail, markCurrent, VIEW_LABELS, SHORTCUTS } from './rail.js';
 import { initFilters, renderTimebar, renderSort, renderFilterCount, openBuilder, saveCurrentSearch } from './filters.js';
 import { openShare } from './share-ui.js';
 import { initListen, enqueue, listenNow, queueLength, listenPageHTML, afterListenRender, renderMini } from './listen.js';
@@ -18,7 +18,7 @@ import { initSync } from './sync.js';
 import { initSettings, openSettings } from './settings.js';
 
 const SAVED_VIEWS = new Set(['starred', 'later']);
-const DEFAULT_SORT = { trending: 'trending', mostread: 'mostread', briefing: 'importance' };
+const DEFAULT_SORT = { trending: 'trending', mostread: 'mostread', briefing: 'importance', videos: 'newest' };
 
 const ui = {
   route: null,        // current route (may be an item)
@@ -30,6 +30,9 @@ const ui = {
   loadError: null,
   renderSeq: 0,
   openedThisSession: new Set(),
+  focusMode: false,   // full-screen reading: rail and list hidden, the story fills the window
+  autoplay: null,     // item id to start playing when it opens (Videos tiles)
+  briefCols: 1,       // grid columns the briefing's Top stories were laid out for
 };
 
 // ---------- routing ----------
@@ -155,6 +158,7 @@ function routeFilter(r) {
       if (r.value === 'unread') return (it) => !store.isRead(it.id);
       if (r.value === 'starred') return (it) => store.isStarred(it.id);
       if (r.value === 'later') return (it) => store.isLater(it.id);
+      if (r.value === 'videos') return isVideo;
       return () => true;
     default: return () => true;
   }
@@ -181,7 +185,8 @@ function counts() {
   }
   const unreadStories = (items) => groupClusters(items).reduce((n, row) => n + (store.isRead(row.lead.id) ? 0 : 1), 0);
   const tally = (map) => new Map([...map].map(([k, items]) => [k, unreadStories(items)]));
-  const c = { views: { unread: unreadStories(buckets.all), starred: 0, later: 0 }, folders: tally(buckets.folders), sources: tally(buckets.sources), tags: tally(buckets.tags) };
+  const c = { views: { unread: unreadStories(buckets.all), starred: 0, later: 0, videos: 0 }, folders: tally(buckets.folders), sources: tally(buckets.sources), tags: tally(buckets.tags) };
+  c.views.videos = ui.rangeItems.filter((it) => isVideo(it) && !store.isRead(it.id)).length;
   c.views.starred = store.flaggedIds('starred').length;
   c.views.later = store.flaggedIds('later').length;
   return c;
@@ -234,8 +239,8 @@ function noDataState(err) {
       actions: [html`<button class="btn btn--primary" type="button" data-action="retry">${icon('i-refresh')}Try again</button>`] });
   }
   if (err?.kind === 'missing') {
-    return emptyState({ iconId: 'i-rss', title: 'No collection yet', text: raw(`The first daily run happens at 04:00 UTC (or run <code>npm run collect</code> / trigger the Collect workflow). Add or check your sources in Manage subscriptions.`),
-      actions: [html`<a class="btn btn--primary" href="builder.html">${icon('i-rss')}Manage subscriptions</a>`, html`<button class="btn" type="button" data-action="retry">${icon('i-refresh')}Check again</button>`] });
+    return emptyState({ iconId: 'i-rss', title: 'No collection yet', text: raw(`The first daily run happens at 04:00 UTC (or run <code>npm run collect</code> / trigger the Collect workflow). Add or check your sources in the Builder.`),
+      actions: [html`<a class="btn btn--primary" href="builder.html">${icon('i-builder')}Open Builder</a>`, html`<button class="btn" type="button" data-action="retry">${icon('i-refresh')}Check again</button>`] });
   }
   return emptyState({ iconId: 'i-alert', tone: 'bad', title: "The stories couldn't be loaded", text: `${err?.message || 'Unknown error'}. The collector may still be publishing; try again in a minute.`,
     actions: [html`<button class="btn btn--primary" type="button" data-action="retry">${icon('i-refresh')}Try again</button>`] });
@@ -269,6 +274,8 @@ function emptyForView(r, q) {
       case 'starred': return emptyState({ iconId: 'i-star', title: 'No starred stories', text: html`Star stories worth keeping with ${icon('i-star', 'icon--xs')}<span class="only-pointer"> or <span class="kbd">s</span></span>. They stay here across devices once sync is on.` });
       case 'later': return emptyState({ iconId: 'i-later', title: 'Nothing saved for later', text: html`<span class="only-touch">Swipe a story right</span><span class="only-pointer">Press <span class="kbd">l</span> on a story</span> to keep it here until you have time.` });
       case 'unread': return emptyState({ iconId: 'i-check', title: 'All caught up', text: html`You've read everything in ${rangeLabel}. New stories arrive with the next daily collection.`, actions: [wider] });
+      case 'videos': return emptyState({ iconId: 'i-video', title: `No new videos in ${rangeLabel}`, text: 'Clips from every YouTube channel you follow land here, newest first. Follow more channels in the Builder.',
+        actions: [wider, html`<a class="btn" href="builder.html">${icon('i-builder')}Open Builder</a>`] });
       default: break;
     }
   }
@@ -340,16 +347,36 @@ async function renderView() {
   }
 
   if (r.kind === 'view' && r.value === 'briefing' && !q) {
-    const b = selectBriefing(items, { now: Date.now(), folderOf: (id) => folderOfSource.get(id), topCount: 8, perFolder: 3, folderOrder: idx.folders.map((f) => f.name) });
+    const b = selectBriefing(items, { now: Date.now(), folderOf: (id) => folderOfSource.get(id), topCount: briefingTopCount(ui.briefCols), perFolder: 3, folderOrder: idx.folders.map((f) => f.name) });
     const d = new Date();
     setHeader(r, `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · ${rangeLabel}`);
-    const sections = [{ title: 'Top stories', sub: 'Important and corroborated first', rows: b.top, lead: true, action: b.top.length ? html`<button class="btn btn--ghost btn--sm section__act" type="button" data-action="listen-briefing">${icon('i-headphones', 'icon--sm')}Listen</button>` : '' },
-      ...b.folders.map((f) => ({ title: f.name, rows: f.rows, href: routeHash({ kind: 'folder', value: f.name }) }))];
+    const sections = [{ title: 'Top stories', sub: 'Important and corroborated first', rows: b.top, lead: true, top: true, action: b.top.length ? html`<button class="btn btn--ghost btn--sm section__act" type="button" data-action="listen-briefing">${icon('i-headphones', 'icon--sm')}Listen</button>` : '' },
+      ...b.folders.map((f) => ({ title: f.name, rows: f.rows, column: true, href: routeHash({ kind: 'folder', value: f.name }) }))];
     renderList({
       head: onboardingCard(),
       sections,
       empty: emptyForView(r, ''),
       footer: b.top.length ? html`<p class="list-end">${icon('i-check', 'icon--sm')}That's the briefing. <a href="#/view/all">See every story</a> or <a href="#/view/unread">just the unread</a>.</p>` : '',
+    });
+    afterRender();
+    // the Top stories grid fills whole rows: if the pane fits a different number of columns, lay it out again
+    const cols = topGridColumns();
+    if (cols !== ui.briefCols && briefingTopCount(cols) !== briefingTopCount(ui.briefCols)) { ui.briefCols = cols; if (seq === ui.renderSeq) renderView(); } else ui.briefCols = cols;
+    return;
+  }
+
+  if (r.kind === 'view' && r.value === 'videos') {
+    const sort = currentSort();
+    const rows = sortRows(groupClusters(items, { collapse: false }), sort, { now: Date.now(), opens: store.state.opens });
+    const unread = rows.filter((x) => !store.isRead(x.lead.id)).length;
+    const channels = new Set(rows.map((x) => x.lead.sourceId)).size;
+    setHeader(r, `${rows.length} ${rows.length === 1 ? 'video' : 'videos'}${channels > 1 ? ` from ${channels} channels` : ''}${unread ? ` · ${unread} unwatched` : ''} · ${rangeLabel}`);
+    const moreRange = { today: '7d', yesterday: '7d', '7d': '30d', '30d': 'all' }[typeof currentRangeSpec() === 'string' ? currentRangeSpec() : ''];
+    renderList({
+      rows,
+      variant: 'videos',
+      empty: emptyForView(r, q),
+      footer: moreRange ? html`<div class="list-end"><span>End of ${rangeLabel.toLowerCase()}.</span><button class="btn btn--sm" type="button" data-action="range-more" data-range="${moreRange}">${icon('i-calendar', 'icon--sm')}Show ${RANGE_LABELS[moreRange].toLowerCase()}</button></div>` : '',
     });
     afterRender();
     return;
@@ -395,7 +422,7 @@ function savedSwitch(v) {
 function searchHome() {
   const recent = store.local.recentQueries || [];
   const saved = store.savedSearches();
-  const examples = [['is:unread cred>70', 'Unread and credible'], ['type:video has:transcript', 'Videos with transcripts'], ['size>3', 'Covered by 4+ outlets'], ['date:today -tag:markets', 'Today, no markets'], ['type:podcast', 'Podcast episodes']];
+  const examples = [['is:unread cred>70', 'Unread and credible'], ['type:video is:unread', 'Videos you have not watched'], ['size>3', 'Covered by 4+ outlets'], ['date:today -tag:markets', 'Today, no markets'], ['type:podcast', 'Podcast episodes']];
   return html`<div class="search-home">
     ${recent.length ? html`<section><h2 class="section__title">Recent</h2><ul class="qlist">${recent.map((q) => html`<li><a class="qlist__item" href="${routeHash({ kind: 'search', value: '' }, q)}">${icon('i-clock', 'icon--sm')}<code>${q}</code></a></li>`)}</ul></section>` : ''}
     ${saved.length ? html`<section><h2 class="section__title">Saved searches</h2><ul class="qlist">${saved.map((s) => html`<li><a class="qlist__item" href="#/saved/${encodeURIComponent(s.id)}">${icon('i-pin', 'icon--sm')}<span>${s.name}</span><code>${s.query}</code></a></li>`)}</ul></section>` : ''}
@@ -439,7 +466,9 @@ async function openItem(id) {
   const wasOpen = appEl.dataset.reader === 'open';
   appEl.dataset.reader = 'open';
   document.documentElement.classList.toggle('reader-open', !isSplit());
-  await showItem(item, { focus: !isSplit() && !wasOpen });
+  const autoplay = ui.autoplay === id;
+  ui.autoplay = null;
+  await showItem(item, { focus: (!isSplit() && !wasOpen) || (ui.focusMode && !autoplay), autoplay });
   setActive(id);
   const row = rowForItem(id);
   if (row && isSplit()) setCursor(row.lead.id, { focus: false });
@@ -447,12 +476,119 @@ async function openItem(id) {
 
 function closeReaderUI() {
   ui.itemId = null;
+  ui.autoplay = null;
+  const focusInReader = !!document.activeElement?.closest?.('#reader');
+  if (ui.focusMode) setFocusMode(false, { silent: true });
   const appEl = $('#app');
   appEl.dataset.reader = 'closed';
   document.documentElement.classList.remove('reader-open');
   setActive(null);
+  // on wide screens the reader column disappears: hand focus back to the list instead of losing it
+  if (focusInReader && isSplit()) $('#list')?.focus({ preventScroll: true });
   const delay = isSplit() || prefersReducedMotion() ? 0 : 230;
   setTimeout(() => { if (!ui.itemId) clearReader(); }, delay);
+}
+
+// ---------- full-screen reading ----------
+function setFocusMode(on, { silent = false } = {}) {
+  const next = !!on && !!ui.itemId;
+  if (next === ui.focusMode) return;
+  ui.focusMode = next;
+  const appEl = $('#app');
+  appEl.dataset.focus = next ? 'on' : 'off';
+  for (const el of [$('#rail'), $('#list')]) el.toggleAttribute('inert', next);
+  refreshBar();
+  if (silent) return;
+  if (next) { $('#story-title')?.focus({ preventScroll: true }); announce('Full-screen reading. Press Escape or f to leave.'); }
+  else { $('#reader-view [data-action="focus-mode"]')?.focus({ preventScroll: true }); announce('Left full-screen reading'); }
+}
+
+// ---------- layout: rail mode, split vs overlay, live resizing ----------
+// the sidebar choice is per device (a laptop and a 27" monitor want different things), so it lives in local UI memory
+function railMini() { return !isPhone() && (!isWide() || !!store.local.railCollapsed); }
+
+function setDrawer(open, { restoreFocus = true } = {}) {
+  const root = document.documentElement;
+  const want = !!open && railMini() && !isWide();
+  const was = root.classList.contains('rail-drawer');
+  if (want === was) { updateRailToggle(); return; }
+  root.classList.toggle('rail-drawer', want);
+  $('#rail-scrim').hidden = !want;
+  for (const el of [$('#list'), $('#reader')]) el.toggleAttribute('inert', want || (ui.focusMode && el.id === 'list'));
+  hideTip();
+  updateRailToggle();
+  if (want) ($('#rail-scroll a[aria-current="page"]') || $('#rail-scroll a'))?.focus({ preventScroll: true });
+  else if (restoreFocus && document.activeElement?.closest?.('#rail')) $('#rail-toggle')?.focus({ preventScroll: true });
+}
+
+function toggleRail() {
+  if (isPhone() || ui.focusMode) return;
+  if (isWide()) {
+    store.setLocal({ railCollapsed: !store.local.railCollapsed });
+    syncLayout();
+    announce(store.local.railCollapsed ? 'Sidebar collapsed' : 'Sidebar expanded');
+  } else setDrawer(!document.documentElement.classList.contains('rail-drawer'));
+}
+
+function updateRailToggle() {
+  const b = $('#rail-toggle');
+  if (!b) return;
+  const root = document.documentElement;
+  const drawer = root.classList.contains('rail-drawer');
+  const mini = root.classList.contains('rail-mini');
+  const label = isWide() ? (mini ? 'Expand sidebar' : 'Collapse sidebar') : (drawer ? 'Close feeds panel' : 'Show folders, tags and saved searches');
+  b.setAttribute('aria-label', label);
+  b.dataset.tip = `${label} ([)`;
+  b.setAttribute('aria-expanded', String(isWide() ? !mini : drawer));
+}
+
+/** Re-derive every layout class from the viewport. Runs on boot and whenever a breakpoint is crossed. */
+function syncLayout() {
+  const root = document.documentElement;
+  const phone = isPhone();
+  const split = isSplit();
+  root.classList.toggle('rail-mini', railMini());
+  if (phone || isWide()) setDrawer(false, { restoreFocus: false });
+  root.classList.toggle('reader-open', !!ui.itemId && !split);
+  if (!phone) root.classList.remove('head-hidden');
+  // overlay reader on a narrower window: keep keyboard focus out of the covered list
+  if (ui.itemId && !split && document.activeElement?.closest?.('#list')) $('#story-title')?.focus({ preventScroll: true });
+  if (ui.route?.kind === 'feeds' && !phone) location.replace('#/view/briefing');
+  updateRailToggle();
+  hideTip();
+}
+
+// tooltips for the icon-only rail (labels stay in the accessible name; the tip is visual only)
+let tipFor = null;
+function showTip(el) {
+  const root = document.documentElement;
+  if (!root.classList.contains('rail-mini') || root.classList.contains('rail-drawer') || !el.dataset.tip) return;
+  const tip = $('#tip');
+  const r = el.getBoundingClientRect();
+  tip.textContent = el.dataset.tip;
+  tip.hidden = false;
+  tip.style.left = `${Math.round(r.right + 10)}px`;
+  tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
+  tipFor = el;
+}
+function hideTip() { const t = $('#tip'); if (t) t.hidden = true; tipFor = null; }
+function initTips() {
+  const rail = $('#rail');
+  rail.addEventListener('pointerover', (e) => { const el = e.target.closest('[data-tip]'); if (el && el !== tipFor) showTip(el); });
+  rail.addEventListener('pointerleave', hideTip);
+  rail.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) showTip(el); else hideTip(); });
+  rail.addEventListener('focusout', hideTip);
+  rail.addEventListener('click', hideTip);
+  $('#rail-scroll').addEventListener('scroll', hideTip, { passive: true });
+}
+
+/** Columns the Top stories grid currently has (1 when the list is a single column). */
+function topGridColumns() {
+  const ol = $('#list-body .rows--top');
+  if (!ol) return ui.briefCols;
+  const cs = getComputedStyle(ol);
+  if (cs.display !== 'grid') return 1;
+  return cs.gridTemplateColumns.split(' ').filter((x) => x && x !== 'none').length || 1;
 }
 
 function closeReader() {
@@ -511,9 +647,14 @@ function markAllRead() {
 
 function renderHeaderCounts() {
   const r = ui.listRoute;
-  if (!r || (r.kind === 'view' && r.value === 'briefing')) return;
+  if (!r || (r.kind === 'view' && r.value === 'briefing') || r.kind === 'listen' || r.kind === 'feeds' || (r.kind === 'search' && !r.q)) return;
   const rows = allRows();
   const unread = rows.filter((x) => !store.isRead(x.lead.id)).length;
+  if (r.kind === 'view' && r.value === 'videos') {
+    const channels = new Set(rows.map((x) => x.lead.sourceId)).size;
+    setSub(`${rows.length} ${rows.length === 1 ? 'video' : 'videos'}${channels > 1 ? ` from ${channels} channels` : ''}${unread ? ` · ${unread} unwatched` : ''} · ${currentRange().label}`);
+    return;
+  }
   setSub(`${rows.length} ${rows.length === 1 ? 'story' : 'stories'}${unread ? ` · ${unread} unread` : ''} · ${currentRange().label}`);
 }
 
@@ -548,6 +689,9 @@ function action(name, item, el, opts = {}) {
     case 'listen-now': if (item) { listenNow(item); toast(item.media?.kind === 'audio' ? 'Playing episode' : 'Reading aloud', { action: 'Open queue', onAction: () => { location.hash = '#/listen'; } }); } break;
     case 'share': if (item) openShare(item); break;
     case 'close-reader': closeReader(); break;
+    case 'focus-mode': setFocusMode(!ui.focusMode); break;
+    case 'rail-toggle': toggleRail(); break;
+    case 'rail-close': setDrawer(false); break;
     case 'next': openNeighbor('next'); break;
     case 'prev': openNeighbor('prev'); break;
     case 'mark-all-read': markAllRead(); break;
@@ -582,11 +726,13 @@ function action(name, item, el, opts = {}) {
 
 // ---------- keyboard ----------
 const KEYS = [
-  ['j', 'Next story'], ['k', 'Previous story'], ['o / Enter', 'Open story'], ['Esc', 'Close story or dialog'],
+  ['j', 'Next story'], ['k', 'Previous story'], ['o / Enter', 'Open story'], ['Esc', 'Close story, panel or dialog'],
+  ['f', 'Full-screen reading (story open)'], ['[', 'Collapse or expand the sidebar'],
   ['m', 'Mark read / unread'], ['s', 'Star'], ['l', 'Read later'], ['v', 'Open original'], ['c', 'Show coverage (other outlets)'],
   ['p', 'Add to Listen queue'], ['Shift + A', 'Mark all as read'], ['r', 'Check for new stories'],
-  ['/', 'Search'], ['f', 'Filters'], ['g then b', 'Go to Briefing'], ['g then a', 'Go to All'], ['g then u', 'Go to Unread'],
-  ['g then t', 'Go to Trending'], ['g then s', 'Go to Starred'], ['g then l', 'Go to Read later'], ['?', 'This list'],
+  ['/', 'Search'], ['Shift + F', 'Filters'], ['g then b', 'Go to Briefing'], ['g then a', 'Go to All'], ['g then i', 'Go to Unread'],
+  ['g then v', 'Go to Videos'], ['g then t', 'Go to Trending'], ['g then s', 'Go to Starred'], ['g then l', 'Go to Read later'],
+  ['g then u', 'Open the Builder'], ['g then n', 'Open News'], ['?', 'This list'],
 ];
 function openShortcuts() {
   const dlg = $('#dlg-keys');
@@ -608,8 +754,10 @@ function onKey(e) {
   const k = e.key;
   if (gPending && Date.now() - gPending < 1200) {
     gPending = 0;
-    const map = { b: 'briefing', a: 'all', u: 'unread', t: 'trending', s: 'starred', l: 'later', m: 'mostread' };
+    const map = { b: 'briefing', a: 'all', i: 'unread', v: 'videos', t: 'trending', s: 'starred', l: 'later', m: 'mostread' };
+    const pages = Object.fromEntries(SHORTCUTS.map(([href, , , keys]) => [keys.split(' ').pop(), href]));
     if (map[k]) { e.preventDefault(); location.hash = `#/view/${map[k]}`; }
+    else if (pages[k]) { e.preventDefault(); location.href = pages[k]; }
     return;
   }
   const item = ui.itemId ? (currentItem() || getItem(ui.itemId)) : getItem(cursorId());
@@ -628,10 +776,19 @@ function onKey(e) {
     case 'o': case 'Enter': {
       if (k === 'Enter' && t.closest?.('a, button')) return;
       const id = cursorId();
-      if (id) { e.preventDefault(); go(id); }
+      if (id) {
+        e.preventDefault();
+        if (document.querySelector(`#list-body .row--video[data-id="${CSS.escape(id)}"]`)) ui.autoplay = id;
+        go(id);
+      }
       return;
     }
-    case 'Escape': if (ui.itemId) { e.preventDefault(); closeReader(); } return;
+    case 'Escape':
+      if (document.documentElement.classList.contains('rail-drawer')) { e.preventDefault(); setDrawer(false); return; }
+      if (ui.focusMode) { e.preventDefault(); setFocusMode(false); return; }
+      if (ui.itemId) { e.preventDefault(); closeReader(); }
+      return;
+    case '[': e.preventDefault(); toggleRail(); return;
     case 'm': if (item) { e.preventDefault(); action('toggle-read', item); } return;
     case 's': if (item) { e.preventDefault(); action('toggle-star', item); } return;
     case 'l': if (item) { e.preventDefault(); action('toggle-later', item); } return;
@@ -645,7 +802,8 @@ function onKey(e) {
     case 'A': e.preventDefault(); markAllRead(); return;
     case 'r': e.preventDefault(); refreshData(); return;
     case '/': e.preventDefault(); focusSearch(); return;
-    case 'f': e.preventDefault(); openBuilder(); return;
+    case 'f': e.preventDefault(); if (ui.itemId) setFocusMode(!ui.focusMode); else openBuilder(); return;
+    case 'F': e.preventDefault(); openBuilder(); return;
     case '?': e.preventDefault(); openShortcuts(); return;
     case 'g': gPending = Date.now(); return;
     default: break;
@@ -762,7 +920,8 @@ async function boot() {
   document.addEventListener('keydown', onKey);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-action]');
-    if (!b || b.closest('#list-body, #reader-view, #rail-scroll, .mini-slot, dialog')) return;
+    // (a control re-rendered by its own handler is detached by now: its module already acted on it)
+    if (!b || !b.isConnected || b.closest('#list-body, #reader-view, #rail-scroll, .mini-slot, dialog')) return;
     action(b.dataset.action, null, b);
   });
   $('#list-body').addEventListener('click', (e) => {
@@ -772,10 +931,25 @@ async function boot() {
   window.addEventListener('hashchange', onRoute);
   window.addEventListener('online', () => { $('#banner').hidden = true; refreshData({ quiet: true }); });
   window.addEventListener('offline', () => { const b = $('#banner'); b.hidden = false; render(b, html`${icon('i-offline', 'icon--sm')}<span>Offline. Showing the last saved collection.</span>`); });
-  // layout changes (rotate / resize): keep reader state consistent
-  matchMedia('(min-width: 1100px), (min-width: 960px) and (orientation: landscape)').addEventListener?.('change', () => {
-    document.documentElement.classList.toggle('reader-open', !!ui.itemId && !isSplit());
-  });
+  // layout changes (resize / rotate): every breakpoint re-derives the layout state, so a live resize
+  // from 2560px down to 320px never leaves a stale reader-open class, drawer or focus behind
+  for (const q of LAYOUT_QUERIES) matchMedia(q).addEventListener?.('change', syncLayout);
+  syncLayout();
+  initTips();
+  window.addEventListener('hashchange', () => setDrawer(false, { restoreFocus: false }));
+  // wide Briefing: re-flow Top stories when the pane gains or loses a grid column
+  // (not while a story is open beside it: the list keeps its stories until the reader closes)
+  new ResizeObserver(debounce(async () => {
+    const r = ui.listRoute;
+    if (!r || r.kind !== 'view' || r.value !== 'briefing' || r.q || ui.itemId) return;
+    const cols = topGridColumns();
+    if (briefingTopCount(cols) === briefingTopCount(ui.briefCols)) { ui.briefCols = cols; return; }
+    ui.briefCols = cols;
+    const cid = cursorId();
+    const hadFocus = !!document.activeElement?.closest?.('#list-body');
+    await renderView();
+    if (cid) setCursor(cid, { focus: hadFocus });
+  }, 160)).observe($('#list'));
   store.subscribe((kind) => {
     if (kind === 'merge') {
       const r = ui.listRoute;

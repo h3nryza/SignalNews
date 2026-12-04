@@ -8,6 +8,8 @@ import { spawn } from 'node:child_process';
 import { gzipSync, brotliCompressSync, constants as zc } from 'node:zlib';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import dns from 'node:dns/promises';
+import { isIP } from 'node:net';
 import yaml from 'js-yaml';
 import { mergeState, emptyState } from '../web/js/lib/state.js';
 import { validateConfig } from '../web/js/lib/config-schema.js';
@@ -69,14 +71,15 @@ class HttpError extends Error {
   constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; }
 }
 
-async function readBody(req) {
+async function readBody(req, limit = BODY_LIMIT) {
+  const tooBig = () => new HttpError(413, `Request body too large (limit ${limit >= 1024 * 1024 ? `${limit / 1024 / 1024} MB` : `${limit / 1024} KB`})`);
   const len = Number(req.headers['content-length']);
-  if (Number.isFinite(len) && len > BODY_LIMIT) throw new HttpError(413, 'Request body too large (limit 2 MB)');
+  if (Number.isFinite(len) && len > limit) throw tooBig();
   const chunks = [];
   let size = 0;
   for await (const c of req) {
     size += c.length;
-    if (size > BODY_LIMIT) throw new HttpError(413, 'Request body too large (limit 2 MB)');
+    if (size > limit) throw tooBig();
     chunks.push(c);
   }
   return Buffer.concat(chunks).toString('utf8');
@@ -108,6 +111,68 @@ export function safeJoin(base, pathname) {
   return full;
 }
 
+
+// ---------- source probe (POST /api/probe): SSRF guard + guarded fetch ----------
+const PROBE_BODY_LIMIT = 16 * 1024;
+const PROBE_TIMEOUT_MS = 20_000;
+const PROBE_PER_MINUTE = 20;
+const PROBE_MAX_HOPS = 5;
+
+/** True for loopback, private, link-local, CGNAT, multicast, reserved and unspecified addresses (v4 and v6). */
+export function isPrivateAddress(ip) {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b, c] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224
+      || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168) || (a === 192 && b === 0 && c === 0) || (a === 192 && b === 0 && c === 2)
+      || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113);
+  }
+  if (v === 6) {
+    const x = ip.toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+    const mapped = x.match(/^(?:::ffff:|64:ff9b::)(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    const hexMapped = x.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hexMapped) { const n = (parseInt(hexMapped[1], 16) << 16) | parseInt(hexMapped[2], 16); return isPrivateAddress([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255].join('.')); }
+    return x === '::' || x === '::1' || /^f[cd]/.test(x) || /^fe[89ab]/.test(x) || x.startsWith('ff') || x.startsWith('2001:db8');
+  }
+  return true; // not an IP: caller must resolve first
+}
+
+/** Throws HttpError(400) unless `urlStr` is http(s) and every address its host resolves to is public. */
+export async function assertPublicUrl(urlStr, lookup = (h) => dns.lookup(h, { all: true, verbatim: true })) {
+  let u;
+  try { u = new URL(urlStr); } catch { throw new HttpError(400, `"${String(urlStr).slice(0, 80)}" is not a valid URL`); }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new HttpError(400, 'Only http and https addresses can be tested');
+  if (u.username || u.password) throw new HttpError(400, 'Addresses with a username or password cannot be tested');
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  let addrs;
+  if (isIP(host)) addrs = [{ address: host }];
+  else {
+    try { addrs = await lookup(host); } catch { throw new HttpError(400, `Could not find "${host}" (DNS lookup failed)`); }
+    if (!Array.isArray(addrs)) addrs = [addrs];
+  }
+  if (!addrs.length || addrs.some((a) => isPrivateAddress(a.address))) throw new HttpError(400, 'That address points inside a private or local network, so it cannot be tested');
+}
+
+/** fetch that re-checks every redirect hop against the SSRF guard. */
+export function guardedFetch(fetchFn, lookup) {
+  return async (url, init = {}) => {
+    let current = String(url);
+    for (let hop = 0; hop <= PROBE_MAX_HOPS; hop++) {
+      await assertPublicUrl(current, lookup);
+      const res = await fetchFn(current, { ...init, redirect: 'manual' });
+      const loc = res.status >= 300 && res.status < 400 ? res.headers?.get?.('location') : null;
+      if (!loc) return res;
+      current = new URL(loc, current).href;
+      await res.arrayBuffer().catch(() => {});
+    }
+    throw new Error('too many redirects');
+  };
+}
+
+const URLISH = /^https?:\/\//i;
+
 export function startServer(opts = {}) {
   const env = opts.env || process.env;
   const distDir = resolve(opts.dist ?? env.DIST_DIR ?? 'dist');
@@ -129,6 +194,7 @@ export function startServer(opts = {}) {
   let closing = false;
   let syncQueue = Promise.resolve();
   const gzCache = new Map();
+  const probe = { busy: false, hits: [] };
 
   // ---------- collection ----------
   function collectTime() {
@@ -264,6 +330,41 @@ export function startServer(opts = {}) {
     res.end(text);
   }
 
+
+  // ---------- probe ----------
+  const probeLookup = opts.probeLookup;
+  const probeTimeout = opts.probeTimeoutMs ?? PROBE_TIMEOUT_MS;
+  async function runProbe(source) {
+    const t0 = Date.now();
+    const out = { ok: false, type: source.type, feedUrl: null, items: [], error: null };
+    let timer;
+    try {
+      const { createHttp } = await import('../collector/lib/http.js');
+      const { getAdapter } = await import('../collector/lib/sources/index.js');
+      const { feedUrlFor } = await import('../web/js/lib/source-detect.js');
+      const adapter = (opts.probeAdapter || getAdapter)(source.type);
+      if (!adapter) throw new Error(`no adapter for type ${source.type}`);
+      const httpc = createHttp({ fetch: guardedFetch(opts.probeFetch || globalThis.fetch, probeLookup), retries: 0, timeoutMs: 8000, hostGapMs: 0, concurrency: 2, maxBytes: 4 * 1024 * 1024 });
+      const ctx = { http: httpc, now: new Date(), env: env, settings: { retention_days: 30, transcripts: false }, config: { settings: {} }, cache: new Map(), offline: false };
+      const r = await Promise.race([
+        adapter.collect(source, ctx),
+        new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`timed out after ${Math.round(probeTimeout / 1000)}s`)), probeTimeout); }),
+      ]);
+      if (r.skipped) { out.error = String(r.skipped); out.feedUrl = r.feedUrl ?? null; }
+      else {
+        const entries = (r.entries || []).filter((e) => e?.title);
+        out.ok = true; out.feedUrl = r.feedUrl ?? feedUrlFor(source) ?? source.url ?? null;
+        out.items = entries.slice(0, 5).map((e) => String(e.title).slice(0, 160));
+        out.count = (r.entries || []).length;
+        if (r.title) out.title = String(r.title).slice(0, 120);
+      }
+    } catch (e) {
+      out.error = String(e?.message || e).slice(0, 300);
+    } finally { clearTimeout(timer); }
+    out.ms = Date.now() - t0;
+    return out;
+  }
+
   // ---------- API ----------
   function needAdmin(req) {
     if (!adminToken) throw new HttpError(403, 'Admin actions are disabled. Set the ADMIN_TOKEN environment variable and restart the container to enable them.');
@@ -313,6 +414,24 @@ export function startServer(opts = {}) {
       if (status.collecting) return json(res, 409, { ok: false, error: 'A collection is already running' });
       runCollection('api').catch(() => {});
       return json(res, 202, { ok: true, started: true });
+    }
+    if (pathname === '/api/probe') {
+      if (m !== 'POST') throw new HttpError(405, 'Use POST');
+      needAdmin(req);
+      const now = Date.now();
+      probe.hits = probe.hits.filter((t) => now - t < 60_000);
+      if (probe.hits.length >= PROBE_PER_MINUTE) throw new HttpError(429, `Too many tests: at most ${PROBE_PER_MINUTE} a minute. Try again shortly.`);
+      if (probe.busy) throw new HttpError(429, 'Another test is still running. Try again in a few seconds.');
+      let body;
+      try { body = JSON.parse(await readBody(req, PROBE_BODY_LIMIT)); } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, 'Body must be JSON: { "source": { ... } }'); }
+      const raw = body?.source;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, 'Body must be { "source": { ... } }');
+      const checked = validateConfig({ folders: [{ name: 'Probe', sources: [raw] }] });
+      const source = checked.config?.sources?.[0];
+      if (checked.errors?.length || !source) throw new HttpError(422, checked.errors?.[0]?.message || 'That source is not valid');
+      for (const v of [source.url, URLISH.test(source.channel || '') ? source.channel : null, URLISH.test(source.playlist || '') ? source.playlist : null]) if (v) await assertPublicUrl(v, probeLookup);
+      probe.busy = true; probe.hits.push(now);
+      try { return json(res, 200, await runProbe(source)); } finally { probe.busy = false; }
     }
     if (pathname === '/api/config') {
       if (m === 'GET' || m === 'HEAD') {

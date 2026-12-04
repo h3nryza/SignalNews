@@ -2,7 +2,7 @@
 
 import { html, raw, icon, render, $, $$, openDialog, closeDialog, sheetHead, promptDialog, toast } from './dom.js';
 import { store } from './store.js';
-import { getIndex, walkFolders } from './data.js';
+import { getIndex, walkFolders, loadedItems } from './data.js';
 import { RANGE_LABELS, localDayKey, addLocalDays } from './lib/dates.js';
 import { emptyModel, modelToQuery, queryToModel, activeCount } from './lib/filter-model.js';
 import { SORTS } from './lib/views.js';
@@ -131,7 +131,7 @@ function builderHTML() {
           <button class="chip" type="button" data-flag="starred" aria-pressed="${model.starred}">${icon('i-star', 'icon--xs')}Starred</button>
           <button class="chip" type="button" data-flag="later" aria-pressed="${model.later}">${icon('i-later', 'icon--xs')}Read later</button>
           <button class="chip" type="button" data-flag="hasMedia" aria-pressed="${model.hasMedia}">${icon('i-video', 'icon--xs')}Has media</button>
-          <button class="chip" type="button" data-flag="hasTranscript" aria-pressed="${model.hasTranscript}">${icon('i-captions', 'icon--xs')}Has transcript</button>
+          ${model.hasTranscript || loadedItems().some((it) => it.hasTranscript) ? html`<button class="chip" type="button" data-flag="hasTranscript" aria-pressed="${model.hasTranscript}">${icon('i-captions', 'icon--xs')}Has transcript</button>` : ''}
         </div>
       </div>
       <div class="field" data-multi="types"><span class="label">Type</span>
@@ -180,7 +180,7 @@ function builderHTML() {
         <dl class="syntax__list">
           <div><dt><code>tag:ai -tag:crypto</code></dt><dd>has tag, without tag</dd></div>
           <div><dt><code>source:bbc folder:"World News"</code></dt><dd>source or folder</dd></div>
-          <div><dt><code>type:video has:transcript</code></dt><dd>media type and features</dd></div>
+          <div><dt><code>type:video has:media</code></dt><dd>media type and features</dd></div>
           <div><dt><code>is:unread is:starred is:later</code></dt><dd>your state</dd></div>
           <div><dt><code>cred&gt;60 imp&gt;70 size&gt;2</code></dt><dd>credibility, importance, outlets</dd></div>
           <div><dt><code>after:2026-12-01 before:7d date:today</code></dt><dd>dates</dd></div>
