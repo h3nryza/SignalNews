@@ -7,7 +7,8 @@ import { syncMeta, onSync, syncNow, configure, disconnectGist, exportState, impo
 import { agoPhrase, longDateTime } from './lib/dates.js';
 import { isTranscriptNoise } from './parts.js';
 import { OBSIDIAN_VAULT_KEY, OBSIDIAN_FOLDER_KEY, OBSIDIAN_ASKED_KEY, OBSIDIAN_DEFAULT_FOLDER } from './lib/share.js';
-import { ANALYTICS_OFF_KEY, parseAnalyticsMeta, analyticsState } from './lib/analytics-gate.js';
+import { parseAnalyticsMeta, analyticsState } from './lib/analytics-gate.js';
+import { readConsent, writeConsent, clearGaCookies, CONSENT_EVENT } from './lib/consent.js';
 
 const ls = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -17,23 +18,28 @@ const ls = {
 
 function analyticsInfo() {
   const cfg = parseAnalyticsMeta(document.querySelector('meta[name="signalnews-analytics"]')?.content);
-  return analyticsState({ hostname: location.hostname, host: cfg?.host, id: cfg?.id, optedOut: ls.get(ANALYTICS_OFF_KEY) === '1', gpc: navigator.globalPrivacyControl });
+  let consent;
+  try { consent = readConsent(localStorage); } catch { /* storage blocked */ }
+  return analyticsState({ hostname: location.hostname, host: cfg?.host, id: cfg?.id, consent, gpc: navigator.globalPrivacyControl });
 }
 
 function privacyBlock() {
   const st = analyticsInfo();
+  const label = { on: 'Allowed', off: 'Not allowed', ask: 'Not decided', gpc: 'Unavailable', 'other-host': 'Unavailable', unconfigured: 'Unavailable' }[st];
   const hint = {
-    on: 'Sends anonymous page views to the site owner’s Google Tag Manager. Turned off automatically when your browser sends Global Privacy Control. Takes effect on the next page load.',
-    off: 'Off. Nothing is sent. Takes effect on the next page load.',
-    gpc: 'Off automatically: your browser sends Global Privacy Control.',
-    'other-host': 'Not active here: usage statistics only run on the owner’s published site.',
-    unconfigured: 'Not active: this site has no analytics tag configured.',
+    on: 'Allowed. Counts visits with Google Analytics so the owner can see which features people use. Switching off stops it from the next page load and removes the analytics cookies.',
+    off: 'Not allowed. Nothing is sent. You can allow it at any time.',
+    ask: 'Not decided yet. Nothing is sent until you allow it.',
+    gpc: 'Unavailable: your browser sends Global Privacy Control, which counts as a no. Nothing is sent.',
+    'other-host': 'Unavailable here: usage statistics only run on the owner’s published site.',
+    unconfigured: 'Unavailable: this site has no analytics tag configured.',
   }[st];
   const disabled = st === 'gpc' || st === 'other-host' || st === 'unconfigured';
   return html`<label class="switch-row" for="set-analytics">
-    <span class="switch-row__text"><span class="switch-row__label">Usage statistics</span><span class="switch-row__hint">${hint}</span></span>
+    <span class="switch-row__text"><span class="switch-row__label">Usage statistics <span class="label__sub">${label}</span></span><span class="switch-row__hint">${hint}</span></span>
     <input class="switch" type="checkbox" role="switch" id="set-analytics" data-analytics ${st === 'on' ? raw('checked') : ''} ${disabled ? raw('disabled') : ''}>
-  </label>`;
+  </label>
+  <p class="switch-row__hint"><a href="privacy.html">Privacy notice</a></p>`;
 }
 
 function integrationsBlock() {
@@ -253,8 +259,11 @@ function onClick(e) {
 async function onChange(e) {
   const t = e.target;
   if (t.dataset.analytics !== undefined) {
-    if (t.checked) ls.del(ANALYTICS_OFF_KEY); else ls.set(ANALYTICS_OFF_KEY, '1');
-    toast(t.checked ? 'Usage statistics on from the next page load' : 'Usage statistics off from the next page load');
+    const value = t.checked ? 'granted' : 'denied';
+    try { writeConsent(localStorage, value); } catch { /* storage blocked */ }
+    if (value === 'denied') clearGaCookies();
+    window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: value }));
+    toast(t.checked ? 'Usage statistics allowed' : 'Usage statistics off. Stops from the next page load.');
     return;
   }
   if (t.dataset.prefBool) {

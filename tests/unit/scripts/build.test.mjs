@@ -140,7 +140,7 @@ test('analytics meta is injected into every built page from gtm_id and site_url'
   try {
     const out = join(tmp, 'dist');
     build({ data: join(tmp, 'nodata'), out, root: ROOT, env: { GITHUB_SHA: 'abc1234567' }, now: NOW, quiet: true });
-    for (const f of ['index.html', 'builder.html', 'news.html', '404.html']) {
+    for (const f of ['index.html', 'builder.html', 'news.html', 'privacy.html', '404.html']) {
       assert.match(readFileSync(join(out, f), 'utf8'), /name="signalnews-analytics" content='\{"id":"GTM-TWFCLVQK","host":"h3nryza\.github\.io"\}'/, f);
     }
   } finally { rmSync(tmp, { recursive: true, force: true }); }

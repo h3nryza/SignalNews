@@ -23,3 +23,17 @@ test('every script the reader shell loads is precached by the service worker', (
   const sw = readFileSync(new URL('sw.js', WEB), 'utf8');
   for (const m of html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)) assert.ok(sw.includes(`'${m[1]}'`), `${m[1]} missing from sw.js SHELL_FILES`);
 });
+
+test('the service worker precaches the consent bar, the privacy notice and what they load', () => {
+  const sw = readFileSync(new URL('sw.js', WEB), 'utf8');
+  for (const f of ['js/consent.js', 'js/lib/consent.js', 'js/privacy.js', 'css/consent.css', 'css/privacy.css', 'privacy.html']) assert.ok(sw.includes(`'${f}'`), `${f} missing from sw.js SHELL_FILES`);
+});
+
+test('every page loads the consent bar as an external module and links the privacy notice', () => {
+  for (const f of ['index.html', 'builder.html', 'news.html', 'privacy.html']) {
+    const html = readFileSync(new URL(f, WEB), 'utf8');
+    assert.match(html, /<script type="module" src="js\/consent\.js"><\/script>/, f);
+    assert.match(html, /href="css\/consent\.css"/, f);
+    if (f !== 'privacy.html') assert.match(html, /href="privacy\.html"/, `${f}: footer link`);
+  }
+});

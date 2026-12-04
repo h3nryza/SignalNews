@@ -73,12 +73,6 @@ collector downloads icons so the reader makes no third-party requests.
 Saving from the builder rewrites `feeds.yaml`. Values and structure are kept;
 comments you wrote by hand are replaced with the builder's own section comments.
 
-### Container image is private until you change it
-
-GitHub publishes new container packages as private. To let others pull
-`ghcr.io/h3nryza/signalnews` without logging in: GitHub → Packages →
-signalnews → Package settings → Change visibility → Public. GitHub's API cannot
-change this setting.
 
 ### Self-hosted API is open unless you set tokens
 
@@ -99,6 +93,7 @@ score so you can judge for yourself.
 
 | Date | Problem | Fix |
 |---|---|---|
+| 2026-12-04 | Container image needed to be made public | `ghcr.io/h3nryza/signalnews` pulls anonymously; every release image is scanned, attested and smoke-tested |
 | 2026-12-04 | Videos from some channels (e.g. Veritasium) never appeared | The "No sponsored content" rule matched sponsor mentions in video descriptions; rules can now target `in: title` and that rule does |
 | 2026-12-04 | Adding a feed gave no warning when the site blocks automated readers | The builder warns as you add a source, suggests a working alternative and shows each source's last collection result |
 | 2026-12-04 | The News page showed who made each change | News shows plain release notes and a weekly digest; authorship stays in the internal log |

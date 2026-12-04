@@ -447,8 +447,11 @@ settings:
 You can also set it in the Builder under **Settings, Analytics tag ID**. The build writes the id and the hostname of `site_url` into every page.
 
 - **Host restriction.** The tag loads only when the page is served from the hostname in `site_url`. Local servers, containers, forks and test runs never send anything.
-- **Reader opt-out.** **Settings, Privacy, Usage statistics** turns it off for that browser. The change takes effect on the next page load.
-- **Global Privacy Control.** If the browser sends the Global Privacy Control signal, the tag never loads and the switch shows as off.
+- **Opt-in consent.** Nothing loads until the visitor allows it. On the published site a small bar at the bottom asks once, with two equal buttons, **Allow** and **No thanks**. It never blocks reading, and **Esc** hides it for the session without deciding. The choice is stored in the browser as `signaldesk:consent:v1`. An older "off" switch from before this change is carried over as "No thanks".
+- **Withdraw any time.** **Settings, Privacy, Usage statistics** shows Allowed, Not allowed or Unavailable (with the reason), and the privacy notice has the same control. Switching off stops tracking from the next page load and removes the `_ga` and `_ga_*` cookies on a best-effort basis.
+- **Consent Mode v2.** Before the tag loads, SignalNews sets every Google consent type to denied (ad storage stays denied for good, since the site has no ads). **Allow** sends `analytics_storage: granted` and loads the tag.
+- **Global Privacy Control.** If the browser sends the signal, it counts as "No thanks": no bar, no tag, and the switch shows Unavailable.
+- **Privacy notice.** `privacy.html` explains what is processed, why, Google's role and the cross-border transfer, retention, cookies and POPIA rights. Review its wording, and set data retention in Google Analytics to the minimum (2 months), before relying on it. It is not legal advice.
 - **Single-page app.** The reader changes view with the URL hash, so SignalNews pushes a `virtual_page_view` event (with `page_path` and `page_title`) to `dataLayer` on every change. In Tag Manager, use a **History Change** trigger or a **Custom Event** trigger named `virtual_page_view` to record those views.
 - **Forks.** If you fork SignalNews, change `gtm_id` to your own or delete the line, otherwise the original owner's id is configured on your copy (it still only loads on the host in your `site_url`).
 - **Content Security Policy.** The container's policy allows `googletagmanager.com` and the Google Analytics hosts, so a self-hosted copy with its own `gtm_id` and a matching `site_url` works.

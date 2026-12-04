@@ -964,8 +964,11 @@ async function boot() {
 
   try { await loadIndex(); } catch (e) { ui.loadError = e; }
   renderRail();
-  if (!location.hash) history.replaceState(null, '', '#/view/briefing');
+  // #/settings is a link target (the privacy notice uses it): land on the briefing and open Settings
+  const wantsSettings = location.hash === '#/settings';
+  if (!location.hash || wantsSettings) history.replaceState(null, '', '#/view/briefing');
   await onRoute();
+  if (wantsSettings) openSettings();
   initSync();
   renderMini();
 

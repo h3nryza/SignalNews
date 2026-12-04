@@ -156,6 +156,14 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 - [x] R15.3 Send to Notion: copy as Markdown and open a new page; direct save to a database when self-hosted with `NOTION_TOKEN` (Leia)
 - [x] R15.4 Copy link and Copy as Markdown in the share sheet (Leia)
 
+## R16 Consent, automated images and writing (4 December 2026)
+
+- [x] R16.1 POPIA consent banner: analytics opt-in, Google Consent Mode v2 defaults denied, equal Allow / No thanks, withdrawal in Settings, Global Privacy Control honoured (Leia)
+- [x] R16.2 Privacy notice at `privacy.html` with responsible party, data, cross-border transfer, cookies and POPIA rights (Leia)
+- [x] R16.3 Edge image on every push to main; releases tagged X.Y.Z / X.Y / X / latest; post-publish verify job (pull by digest, smoke test, attestation); release notes list the image (R2-D2)
+- [x] R16.4 Getting Started guide and rewritten README (R2-D2)
+- [x] R16.5 Technical blog post `docs/blog.md` with architecture diagram (Yoda)
+
 ## Follow-ups found during the release
 
 - [ ] Self-host favicons (collector downloads them) so the reader makes no requests to Google's favicon service; a setting already turns site icons off
@@ -163,6 +171,7 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 - [ ] Design review P3 items in [design-review.md](design-review.md): phone Feeds title, sticky header height at 200% zoom
 - [ ] Make the GHCR package public after the first container publish (GitHub UI: Packages → signalnews → Package settings)
 - [ ] Optional `GET /api/config` token check for private self-hosted setups
+- [ ] Owner review of the privacy notice: Google Analytics retention set to 2 months, Information Officer contact for POPIA
 
 ## Later (not in this release)
 

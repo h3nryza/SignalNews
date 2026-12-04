@@ -201,6 +201,7 @@ code { font-family: var(--font-mono); font-size: 0.875em; background: var(--surf
 .rail__links { display: grid; gap: 1px; }
 .rail__link { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--rail-text-2); font-size: var(--fs-sm); font-weight: var(--fw-500); cursor: pointer; text-align: left; width: 100%; }
 @media (pointer: coarse) { .rail__link { min-height: var(--tap); } }
+a.rail__link { text-decoration: none; }
 .rail__link:hover { background: var(--rail-2); color: var(--rail-text); }
 .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: auto; box-shadow: 0 0 0 2px var(--rail); }
 .icon-btn .sync-dot { position: absolute; margin: -14px -14px 0 0; box-shadow: 0 0 0 2px var(--bg); }

@@ -455,3 +455,6 @@ button.issue:hover { filter: brightness(0.97); }
 .ytrow__id { flex: none; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); display: none; }
 @media (min-width: 520px) { .ytrow__id { display: block; } }
 .ytsum__dest { display: grid; gap: var(--sp-3); }
+
+.sitefoot { max-width: 1360px; margin: 0 auto; padding: 0 var(--gutter) var(--sp-6); font-size: var(--fs-sm); color: var(--text-3); }
+.sitefoot a { display: inline-flex; align-items: center; min-height: var(--tap); }

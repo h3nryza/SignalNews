@@ -1,67 +1,20 @@
 # SignalNews
 
-SignalNews is a personal, read-only news desk. You list what you follow in one YAML file: news sites, blogs, YouTube channels, podcasts, Reddit, Hacker News, GitHub releases, Mastodon, Bluesky and plain websites. A collector gathers everything once a day and publishes a static site on GitHub Pages, or runs as a small container.
+[![Release](https://img.shields.io/github/v/release/h3nryza/signalnews)](https://github.com/h3nryza/SignalNews/releases)
+[![Release workflow](https://img.shields.io/github/actions/workflow/status/h3nryza/signalnews/release.yml?label=release)](https://github.com/h3nryza/SignalNews/actions/workflows/release.yml)
+[![Security workflow](https://img.shields.io/github/actions/workflow/status/h3nryza/signalnews/security.yml?label=security)](https://github.com/h3nryza/SignalNews/actions/workflows/security.yml)
+[![Image size](https://ghcr-badge.egpl.dev/h3nryza/signalnews/size?tag=latest&label=image%20size)](https://github.com/h3nryza/SignalNews/pkgs/container/signalnews)
+[![Licence](https://img.shields.io/github/license/h3nryza/signalnews)](LICENSE)
 
-No account and no ads. The only third-party script is an optional Google Tag Manager tag that loads on the owner's own site address only, can be switched off in Settings, and respects Global Privacy Control.
+SignalNews is a read-only news desk that you configure in one YAML file. It follows the sites, channels and podcasts you choose, collects them once a day, and gives you a reader that shows which stories several outlets are running and how far to trust them. You can run it as a container or publish it free on GitHub Pages.
 
 ![SignalNews on a desktop, light theme](docs/screenshots/reader-desktop-light.png)
 
-<p align="center"><img src="docs/screenshots/reader-phone-briefing.png" alt="SignalNews Briefing on a phone" width="260"></p>
-
-## Features
-
-**Sources it tracks**
-
-- RSS, Atom, RDF and JSON Feed (detected from the content)
-- Websites without feeds (feed discovery, sitemaps, or CSS selectors you supply)
-- YouTube channels and playlists, with best-effort transcripts
-- Podcasts (RSS enclosures, or a search through the iTunes directory) and Spotify shows
-- Reddit, Hacker News, GitHub releases, Mastodon, Bluesky, Substack, Medium
-- Google News searches, so you can follow sites that block bots
-
-**Reading and filtering**
-
-- Briefing: the important, corroborated stories first
-- All stories, Unread, Trending, Most read, Starred, Read later
-- Folders and tags with counts, and time filters from Today to a custom range
-- A query language (`tag:ai cred>60 -source:x`) with a visual filter builder that writes the same query
-- Saved searches and your own tags on any story
-- One row per story, with a coverage strip that shows every outlet that ran it
-
-**Trust signals**
-
-- Credibility and importance scores, each with the reasons listed
-- Labelled flags such as `corroborated`, `single-source`, `clickbait`
-- Heuristics, not verdicts. The reader says so, and the [user guide](docs/user-guide.md#trust-panel) explains the limits.
-
-**Listen and media**
-
-- A queue that mixes podcast episodes with articles read aloud by the best voice on your device
-- Speed from 0.75x to 2x, lock-screen controls where the browser supports them
-- A YouTube player that loads only when you tap it, and a searchable transcript when one exists
-
-**Sync and share**
-
-- Sync read state, stars, tags and saved searches through your own container, a private GitHub Gist, or an export file
-- Share to X, Bluesky, Mastodon, LinkedIn, Facebook, Reddit, Hacker News, WhatsApp, Telegram, email, Medium, or copy the link
-
-**Builder**
-
-- Paste a link, `@handle`, `r/subreddit`, `owner/repo` or a search term, and see what SignalNews detected before you add it
-- Edit folders, sources, rules and credibility lists, with a live YAML preview and validation
-- Import an OPML file from Feedly or Inoreader; export OPML back out
-
-**Delivery**
-
-- GitHub Pages: collects daily and on every change to `feeds.yaml`
-- Container image (amd64 and arm64) with a daily scheduler, sync and an optional admin API
-- Weekly newsletter generated from the project log, with an archive on the [news board](https://h3nryza.github.io/SignalNews/news.html)
+<p align="center"><img src="docs/screenshots/reader-phone-briefing.png" alt="The SignalNews Briefing on a phone" width="260"></p>
 
 ## Quick start
 
-Pick one path. Docker is the fastest.
-
-### A. Docker (fastest)
+This starts the latest release on <http://localhost:8080>. The first collection takes about 15 seconds.
 
 ```bash
 docker run -d --name signalnews -p 8080:8080 \
@@ -69,114 +22,88 @@ docker run -d --name signalnews -p 8080:8080 \
   ghcr.io/h3nryza/signalnews:latest
 ```
 
-Open <http://localhost:8080>. The first collection starts immediately and takes about 15 s. The image is multi-arch (amd64 and arm64), scanned for vulnerabilities and secrets on every release, and signed with build provenance.
+The [Getting Started guide](docs/getting-started.md) covers Compose, tokens, upgrading and backups. It also covers [your own site on GitHub Pages](docs/getting-started.md#your-own-site-on-github-pages) and [working on the code](docs/getting-started.md#hack-on-it-locally).
 
-Prefer Compose:
+## What it does
 
-```bash
-curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/docker-compose.yml
-docker compose up -d
-```
+### Sources
 
-- **Edit your subscriptions:** use the builder and press **Save to server** (needs `ADMIN_TOKEN`), or edit `/config/feeds.yaml` in the `signalnews-config` volume.
-- **Turn on sync:** copy `.env.example` to `.env`, set `SYNC_TOKEN` (and `ADMIN_TOKEN`), then `docker compose up -d`. Generate tokens with `openssl rand -hex 32`.
-- **Upgrade:** `docker compose pull && docker compose up -d`.
-- **Pin a version:** use `ghcr.io/h3nryza/signalnews:1.2.0` (exact), `:1.2` (patches only) or `:1` instead of `:latest`.
-- **Behind a corporate TLS proxy:** mount the proxy's root CA and set `NODE_EXTRA_CA_CERTS=/certs/ca.pem` (`-v $PWD/corp-ca.pem:/certs/ca.pem:ro -e NODE_EXTRA_CA_CERTS=/certs/ca.pem`).
-- **Build it yourself:** uncomment `build: .` in `docker-compose.yml`, or use your fork's image (`ghcr.io/<you>/signalnews`).
+You list what you follow and SignalNews works out how to read it. It handles RSS, Atom, RDF and JSON Feed, websites without feeds (through feed discovery, sitemaps or CSS selectors you supply), YouTube channels and playlists, podcasts and Spotify shows, Reddit, Hacker News, GitHub releases, Mastodon, Bluesky, Substack and Medium. Google News searches cover the sites that block bots. Paste a link, an `@handle`, `r/subreddit` or `owner/repo` into the builder and it shows what it detected before you add anything.
 
-More in the [self-hosting guide](docs/user-guide.md#self-hosting).
+### Reading and filtering
 
-### B. Use it on GitHub Pages (fork)
+The Briefing puts the important, corroborated stories first. Behind it sit All stories, Unread, Trending, Most read, Starred and Read later, with folders, tags and time filters from Today to a custom range. There's a small query language (`tag:ai cred>60 -source:x`) and a visual filter builder that writes the same query. When several outlets run one story you get one row with a coverage strip showing each of them. You can save searches and add your own tags to any story.
 
-1. Fork this repository.
-2. In your fork, open **Settings > Pages** and set **Source** to **GitHub Actions**.
-3. Open the **Actions** tab and enable workflows if GitHub asks.
-4. Edit `feeds.yaml`, or use the builder at `<your site>/builder.html`. Set `settings.site_url` and `settings.repo` to your own site address and repository. The defaults point at the original author's site.
-5. Run **Actions > Collect & deploy > Run workflow** once. After that it runs daily at 04:00 UTC and whenever you push changes to `feeds.yaml`.
+### Trust signals
 
-Your site appears at `https://<you>.github.io/<repo>/`.
+Every story has a credibility score and an importance score, and the reasons are listed beside them. Flags such as `corroborated`, `single-source` and `clickbait` tell you what the scorer saw. These are heuristics, not verdicts, and the reader says so. The [user guide](docs/user-guide.md#trust-panel) explains where they go wrong.
 
-### C. Local development
+### Videos and Listen
 
-Requires Node.js 20 or newer (CI uses 22).
+YouTube videos play in a player that only loads when you tap it, with a searchable transcript when one exists. Listen builds a queue that mixes podcast episodes with articles read aloud by the best voice your device has. Speed runs from 0.75x to 2x, and lock-screen controls work wherever the browser supports them.
 
-```bash
-npm ci
-npm run sample    # deterministic sample data, no network needed
-npm run dev       # builds dist/ and serves http://localhost:8080
-```
+### Sharing
 
-Useful commands:
+Share to X, Bluesky, Mastodon, LinkedIn, Facebook, Reddit, Hacker News, WhatsApp, Telegram, email or Medium, or copy the link. If you run the container with a Notion token, **Save to Notion** adds the story to your database. There's also a copy format for Obsidian notes.
 
-| Command | What it does |
-|---|---|
-| `npm run collect` | Collect the real sources in `feeds.yaml` into `data/` (needs network) |
-| `npm run validate` | Check `feeds.yaml` and print errors with line numbers |
-| `npm run build` | Assemble `dist/` from `web/`, `data/` and `feeds.yaml` |
-| `npm run serve` | Run the container server against `dist/` and `data/` |
-| `npm test` | Unit tests (`node --test`) |
-| `npm run test:e2e` | Browser tests with Playwright on phone (390×844), tablet (820×1180) and desktop (1440×900) |
+### The builder
 
-## Configuration at a glance
+The builder edits folders, sources, rules and credibility lists with a live YAML preview and validation. It warns you when a site is known to block automated readers, so you find out before you add it rather than after a week of empty results. It imports OPML from Feedly or Inoreader and exports it back.
 
-Everything lives in `feeds.yaml`. Folders hold sources, tags flow down to the sources inside them, and rules tag, highlight or hide stories when they are collected.
+### Sync
 
-```yaml
-settings:
-  title: SignalNews
-  retention_days: 30          # keep 30 or 90 days of stories
-  site_url: https://you.github.io/your-repo/
-  repo: you/your-repo
+Your read state, stars, tags and saved searches can follow you between devices through your own container, a private GitHub Gist, or an export file. Nothing goes to a third party. On GitHub Pages there's no server, so use the Gist or the file.
 
-rules:
-  - name: AI
-    match: '\b(AI|LLMs?|Claude|OpenAI)\b'
-    add_tags: [ai]
-  - name: No sponsored content
-    match: '\b(sponsored|advertorial)\b'
-    action: hide
+### Themes and design
 
-folders:
-  - name: Technology
-    tags: [tech]
-    sources:
-      - name: Hacker News
-        type: hackernews
-        query: frontpage
-      - name: The Verge
-        url: https://www.theverge.com/rss/index.xml
-        tags: [consumer]
-```
+Light, dark and system themes, an interface built for phone, tablet and desktop, and a look that tries to feel like a newspaper rather than a dashboard. The design rules are in [DESIGN.md](DESIGN.md), and [design-review](docs/design-review.md) records what we checked and fixed.
 
-Each source needs a `url` or a type-specific key such as `channel`, `subreddit`, `query` or `repo`. The [user guide](docs/user-guide.md#subscriptions) lists every source type with an example.
+## Privacy
 
-## Documentation
+SignalNews has no accounts and no ads. Analytics are optional and off until you say otherwise. If the site owner has set a tag in `feeds.yaml`, visitors see a POPIA consent banner and nothing loads until they opt in. The tag only runs on the owner's own address, and you can withdraw consent at any time. The [privacy notice](https://h3nryza.github.io/SignalNews/privacy.html) (`web/privacy.html`) says what is collected and why. If you run your own copy and don't set `gtm_id`, there's no analytics code at all.
 
-- [User guide](docs/user-guide.md): subscriptions, reading, the query language, sync, the builder, self-hosting and troubleshooting
-- [Known problems](docs/problems.md): sites that block automated readers, YouTube and Spotify limits, and workarounds
-- [Architecture](docs/architecture.md): the `feeds.yaml` schema, data formats and the container API
-- [Tasks](docs/tasks.md): the requirements and their status
-- [Project log](docs/log.md): what was built, and by whom
-- [News board](https://h3nryza.github.io/SignalNews/news.html) and the [project news feed](https://h3nryza.github.io/SignalNews/news.xml)
+## How releases work
 
-## Design checks
+Releases are automatic. You write a conventional commit, [semantic-release](https://semantic-release.gitbook.io) picks the next version, and the pipeline builds, scans, pushes and checks the image. You never tag by hand.
 
-The UI is designed and checked with [Impeccable](https://github.com/pbakaus/impeccable), installed in this repository under `.claude/skills/impeccable`. Run the detector against a local build:
+| Commit type | Version | Image tags |
+|---|---|---|
+| `fix:`, `perf:` (including Dependabot base-image bumps) | patch, 1.2.2 to 1.2.3 | `1.2.3`, `1.2`, `1`, `latest`, `sha-<commit>` |
+| `feat:` | minor, 1.2.2 to 1.3.0 | `1.3.0`, `1.3`, `1`, `latest`, `sha-<commit>` |
+| `feat!:` or a `BREAKING CHANGE:` footer | major, 1.2.2 to 2.0.0 | `2.0.0`, `2.0`, `2`, `latest`, `sha-<commit>` |
+| `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`, `build:` | none | `edge`, `sha-<commit>` |
+
+Every push to `main` builds an image, so `main` is always pullable as `:edge`. `latest` only ever points at a release. Each image is scanned by Trivy before it's pushed, then pulled back by digest and smoke-tested, and its build attestation is verified. The release notes get a **Container image** section with the pull command, digest, platforms and scan counts. Check any image yourself:
 
 ```bash
-npm run dev                      # serves dist/ on http://localhost:8080
-DO_NOT_TRACK=1 .claude/skills/impeccable/scripts/impeccable detect http://localhost:8080/ http://localhost:8080/builder.html http://localhost:8080/news.html
+gh attestation verify oci://ghcr.io/h3nryza/signalnews:latest --owner h3nryza
 ```
 
-Claude Code users get automatic design checks after every UI edit once they run `npx impeccable install --providers=claude --scope=project` (the hooks live in the untracked `.claude/settings.local.json`).
+I'd pin `:1.2` in production. See [Getting Started](docs/getting-started.md#pin-a-version) for the tags.
 
 ## Security
 
-- Container releases are cut by [semantic-release](CONTRIBUTING.md) from conventional commits; every image is scanned by Trivy (vulnerabilities and secrets) before it is pushed.
-- Every push, pull request and week, the full git history is scanned for secrets by Gitleaks and TruffleHog, and the source, dependencies and Dockerfile are scanned by Trivy. CodeQL, Dependabot, secret scanning and push protection are on.
-- Third-party GitHub Actions are pinned to commit SHAs and Dependabot keeps them current.
-- Report a vulnerability privately: see [SECURITY.md](SECURITY.md).
+Two independent scanners, Gitleaks and TruffleHog, read the full git history for secrets on every push, pull request and week. Trivy scans the source, dependencies and Dockerfile, and scans the image before every release. CodeQL, Dependabot, secret scanning and push protection are on. Every third-party GitHub Action is pinned to a commit SHA, and Trivy itself runs from an image pinned by digest, because its action tags were hijacked in March 2026. Images carry provenance, an SBOM and a signed attestation. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+
+## Architecture
+
+A collector (Node, no framework) fetches every source in `feeds.yaml`, analyses the stories for coverage and trust, and writes JSON into `data/`. A build script combines that with the static reader in `web/` to produce `dist/`. GitHub Pages serves `dist/` as it is. The container serves it from a small `node:http` server that also exposes sync, config and collect endpoints and runs the daily schedule. The details are in [docs/architecture.md](docs/architecture.md).
+
+## Documentation
+
+- [Getting started](docs/getting-started.md): Docker, GitHub Pages and local development
+- [User guide](docs/user-guide.md): subscriptions, reading, the query language, sync and the builder
+- [Architecture](docs/architecture.md): the `feeds.yaml` schema, data formats and the container API
+- [Known problems](docs/problems.md): sites that block readers, YouTube and Spotify limits, and workarounds
+- [Tasks](docs/tasks.md): the requirements and their status
+- [Project log](docs/log.md): what was built, and by whom
+- [Design review](docs/design-review.md): what the design checks found
+- [How it was built](docs/blog.md): a technical write-up of the build
+- [News board](https://h3nryza.github.io/SignalNews/news.html) and its [feed](https://h3nryza.github.io/SignalNews/news.xml)
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. The short version is to write your pull request title as `type: summary`, run `npm test` and `npm run test:e2e`, and never commit a real token. The interface is checked with [Impeccable](https://github.com/pbakaus/impeccable); the command is in the [Getting Started guide](docs/getting-started.md#the-design-check).
 
 ## Licence
 

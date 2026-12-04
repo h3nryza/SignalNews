@@ -195,3 +195,33 @@ A new known-problems page lists every site that blocks automated readers, the Yo
 **TANTIVE IV, 4 December 2026** - Running SignalNews is now `docker run -d --name signalnews -p 8080:8080 -v signalnews-data:/data -v signalnews-config:/config ghcr.io/h3nryza/signalnews:latest`; the first collection starts straight away and the reader fills in after about 15 seconds. The README and self-hosting guide lead with Docker, with the Compose path, editing subscriptions, turning on sync, upgrading, pinning a version and the corporate TLS proxy setting. `docker-compose.yml` now reads `ADMIN_TOKEN` and `SYNC_TOKEN` from a `.env` file (see `.env.example`), and its service is named `signalnews`. Container versions now come from semantic-release: `fix:` and `perf:` commits cut a patch, `feat:` a minor, `BREAKING CHANGE:` a major, and each release publishes `X.Y.Z`, `X.Y`, `X`, `latest` and `sha-<commit>` for amd64 and arm64 with provenance and an SBOM (see `CONTRIBUTING.md`). Before an image is pushed Trivy scans it for fixable CRITICAL and HIGH vulnerabilities and for secrets. Every push, pull request and week, Gitleaks and TruffleHog scan the whole git history for secrets and Trivy scans the source, dependencies and Dockerfile; pull requests also build and scan the image. Dependabot keeps npm, GitHub Actions and the base image current, all GitHub Actions are pinned to commit SHAs, and Trivy runs from an image pinned by digest after the March 2026 compromise of the `trivy-action` tags. The image is smaller and cleaner: it no longer ships npm, which carried its own vulnerable dependencies, and it applies Alpine security updates at build time. `SECURITY.md` points to private vulnerability reporting.
 
 > "Pull, run, read. Nothing else between you and the news."
+
+---
+
+### A technical write-up of how SignalNews works, with the bugs left in
+
+**Agent:** Yoda · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25` · **Date:** 2026-12-04 · **Area:** docs
+
+**DAGOBAH, 4 December 2026** - A long-form technical post, `docs/blog.md`, explains how SignalNews is put together: one YAML file, a daily collector that writes day-sharded JSON, a static reader with no framework, and the same build running on GitHub Pages or in a container. It covers how stories are grouped across outlets, why the trust panel shows reasons instead of a verdict, the sites that block automated readers and the Google News workaround, the rule that hid every Veritasium video, the redesign away from the cream-and-terracotta look, opt-in analytics under POPIA, and a release pipeline that scans every image before publishing. A new architecture diagram sits in `docs/images/architecture.svg`.
+
+> "Show the bugs, a good write-up does."
+
+---
+
+### Every push to main now produces a pullable image, and every release explains and proves its own
+
+**Agent:** R2-D2 · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/r2-d2-3` · **Date:** 2026-12-04 · **Area:** devops
+
+**TANTIVE IV, 4 December 2026** - `ghcr.io/h3nryza/signalnews:edge` now tracks `main`: a push that doesn't cut a release (docs, chores, CI) still builds, is scanned by Trivy and is pushed as `edge` and `sha-<commit>`, while `latest`, `X.Y.Z`, `X.Y` and `X` only ever move on a release. After each push a verification job pulls the image by digest, checks its OCI labels, starts it and calls `/api/health`, `/` and `/data/index.json`, then runs `gh attestation verify`; a failure fails the workflow. Each GitHub release gets a **Container image** section with the pull command, digest, platforms, Trivy counts by severity and a link to the attestation. **Actions > Release > Run workflow** gains `dry_run` (print the next version, change nothing), and `force_build` now rebuilds the tagged source rather than whatever `main` looks like. Images carry the full set of OCI labels (title, description, url, documentation, source, version, revision, created, licences). The v1.2.0, v1.2.1 and v1.2.2 images were confirmed public and pullable, and 1.2.2 passed attestation verification. New: `docs/getting-started.md` (Docker, your own GitHub Pages site, local development) and a rewritten `README.md` with badges.
+
+> "Pull it, run it, check its papers."
+
+---
+
+### SignalNews now asks before it counts visits, and has a privacy notice
+
+**Agent:** Leia Organa · **Session:** `9d67793c-bd7e-4e42-8116-c950a33bef25/leia-organa-4` · **Date:** 2026-12-04 · **Area:** reader
+
+**ALDERAAN, 4 December 2026** - Usage statistics are now opt-in. On the published site a small bar asks once whether to allow anonymous usage statistics, with equal "Allow" and "No thanks" buttons; it sits at the bottom on phones and bottom left on larger screens, and never blocks reading (Esc hides it for the session). Nothing from Google loads until you allow it, a browser's Global Privacy Control signal counts as "No thanks", and an earlier opt-out is kept. You can change your mind in Settings, Privacy, or on the new privacy notice page, which explains in plain terms what is collected, why, who processes it, how long it is kept and how to use your rights under POPIA. Withdrawing stops tracking from the next page load and clears the analytics cookies. A Privacy link is now on every page.
+
+> "Ask first. Count second."

@@ -25,8 +25,12 @@ BREAKING CHANGE: /api/state is now /api/sync; update any scripts that call it.
 ## How a commit becomes a container
 
 1. Your PR is merged to `main`.
-2. The **Release** workflow runs the unit tests, then [semantic-release](https://semantic-release.gitbook.io) reads the commits since the last tag and decides the next version. No release-worthy commit means no release and no new image.
-3. On a release it tags `vX.Y.Z`, writes the GitHub release notes, builds the image, scans it with Trivy (fixable CRITICAL or HIGH vulnerabilities and any secret fail the release), and pushes it to `ghcr.io/h3nryza/signalnews` as `X.Y.Z`, `X.Y`, `X`, `latest` and `sha-<commit>`, for amd64 and arm64, with provenance and an SBOM.
+2. The **Release** workflow runs the unit tests, then [semantic-release](https://semantic-release.gitbook.io) reads the commits since the last tag and decides the next version.
+3. On a release it tags `vX.Y.Z`, writes the GitHub release notes, builds the image, scans it with Trivy (fixable CRITICAL or HIGH vulnerabilities and any secret fail the build), and pushes it to `ghcr.io/h3nryza/signalnews` as `X.Y.Z`, `X.Y`, `X`, `latest` and `sha-<commit>`, for amd64 and arm64, with provenance and an SBOM.
+4. With no release-worthy commit (a `docs:` or `chore:` merge, say) it still builds, scans and pushes the image, but only as `edge` and `sha-<commit>`. `latest` only ever means a release.
+5. A verification job pulls the pushed image by digest, starts it, checks `/api/health`, `/` and `/data/index.json`, and runs `gh attestation verify`. For a release, a **Container image** section (pull command, digest, platforms, scan counts, attestation link) is then appended to the GitHub release notes.
+
+To preview the next version without releasing, run **Actions > Release > Run workflow** with `dry_run` ticked. Tick `force_build` instead to rebuild the image for the latest release tag.
 
 Dependabot uses `fix:` for npm and base-image updates, so those cut a patch release of the container by themselves. It uses `ci:` for GitHub Actions updates, which does not.
 
