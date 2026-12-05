@@ -153,7 +153,7 @@ agents listed in the crew table; their work is announced in [log.md](log.md).
 
 - [x] R15.1 Google Tag Manager on every page, configured by `settings.gtm_id`, only on the site's own host, with an opt-out and Global Privacy Control respected (Leia)
 - [x] R15.2 Send to Obsidian (obsidian:// URI) from the share sheet (Leia)
-- [x] R15.3 Send to Notion: copy as Markdown and open a new page; direct save to a database when self-hosted with `NOTION_TOKEN` (Leia)
+- [x] ~~R15.3 Send to Notion~~ removed on 5 December 2026: the share sheet no longer offers Notion and the server has no `/api/notion` endpoint
 - [x] R15.4 Copy link and Copy as Markdown in the share sheet (Leia)
 
 ## R16 Consent, automated images and writing (4 December 2026)

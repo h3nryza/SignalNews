@@ -415,8 +415,8 @@ Read the reasons, check the original, and use your own judgement.
 
 Open a story and choose **Share**, or use the **Copy link** button on a story row or in the reader. The share sheet groups its targets:
 
-- **Share:** X, Facebook, LinkedIn, Reddit, WhatsApp, Telegram, Bluesky, Mastodon, email, Hacker News and Medium. On devices that support it, **Share with another app** opens the system share sheet, which also lists apps such as Notion and Obsidian.
-- **Save to:** **Notion** and **Obsidian**.
+- **Share:** X, Facebook, LinkedIn, Reddit, WhatsApp, Telegram, Bluesky, Mastodon, email, Hacker News and Medium. On devices that support it, **Share with another app** opens the system share sheet, which also lists apps such as Obsidian.
+- **Save to:** **Obsidian**.
 - **Copy:** **Copy link** and **Copy as Markdown**.
 
 - **Mastodon** asks for your server address (for example `mastodon.social`) the first time, and remembers it on this device. Use **Change Mastodon server** in the same sheet to switch.
@@ -427,12 +427,6 @@ Open a story and choose **Share**, or use the **Copy link** button on a story ro
 ### Send to Obsidian
 
 The first time, SignalNews asks for your vault name and a folder (default `SignalNews`). Leave the vault empty to use the vault you opened last. Both are remembered in this browser and can be changed under **Settings, Integrations**. The note opens in Obsidian through an `obsidian://new` link, and the Markdown is also copied to your clipboard. If Obsidian does not open, paste the note in by hand. Very long summaries are shortened so the link stays valid; the title and link are always kept.
-
-### Send to Notion
-
-Notion does not let a web page create pages directly, so by default **Notion** copies the story as Markdown and opens a new Notion page in a new tab. Paste (Ctrl or Cmd+V) and Notion turns the Markdown into blocks. On a phone, **Share with another app** also lists the Notion app.
-
-If you run your own [container](#self-hosting) with Notion connected (see [Save to Notion](#save-to-notion-container)), the button becomes **Save to Notion** and adds the story straight to your database.
 
 ## Analytics
 
@@ -619,13 +613,13 @@ docker run -d --name signalnews -p 8080:8080 \
   ghcr.io/h3nryza/signalnews:latest
 ```
 
-Open `http://localhost:8080`. The first collection starts immediately and takes about 15 seconds, so the reader fills in on its own. The image is built for amd64 and arm64 and is published on every release.
+Open `http://localhost:8080`. The first collection starts immediately and takes about 15 seconds, so the reader fills in on its own. The image is built for amd64 and arm64 and is published for every release by [SignalNewsDocker](https://github.com/h3nryza/SignalNewsDocker), the repository that holds the Dockerfile and Compose file.
 
 ### Run with Docker Compose
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/docker-compose.yml
-curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/.env.example && cp .env.example .env   # optional: tokens
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNewsDocker/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNewsDocker/main/.env.example && cp .env.example .env   # optional: tokens
 docker compose up -d                 # start in the background
 docker compose logs -f signalnews    # watch collection and requests
 docker compose pull && docker compose up -d   # upgrade to the newest image
@@ -668,8 +662,6 @@ Set the time zone with `TZ`. The compose file uses `UTC`, and collection times a
 | `HOST` | `0.0.0.0` | Address to bind to (outside the container) |
 | `ADMIN_TOKEN` | unset | Enables `POST /api/collect`, `PUT /api/config` and the builder's **Save to server** button. Unset means those actions are disabled. |
 | `SYNC_TOKEN` | unset | Requires a token for `GET` and `PUT /api/sync`. Unset means anyone who can reach the port can read and change sync data. |
-| `NOTION_TOKEN` | unset | Notion integration secret. With `NOTION_DATABASE_ID`, turns on **Save to Notion** (see [Save to Notion](#save-to-notion-container)). |
-| `NOTION_DATABASE_ID` | unset | Id of the Notion database that receives saved stories |
 | `SPOTIFY_CLIENT_ID` | unset | Spotify app id (see [Spotify](#spotify)) |
 | `SPOTIFY_CLIENT_SECRET` | unset | Spotify app secret |
 | `CONFIG_PATH` | `/config/feeds.yaml` | Where the server reads `feeds.yaml` |
@@ -693,15 +685,6 @@ curl -X PUT -H "Authorization: Bearer $ADMIN_TOKEN" \
 
 In the builder, **Save to server** asks for the admin token. The token stays in `sessionStorage` for that tab only, so closing the tab forgets it.
 
-### Save to Notion (container)
-
-1. At [notion.so/profile/integrations](https://www.notion.so/profile/integrations) create an **internal integration** and copy its secret into `NOTION_TOKEN`.
-2. Create a database (a table) for saved stories. It needs one title property (any name). Optional properties used when present: `URL` (type URL), `Tags` (multi-select) and `Source` (text).
-3. **Share the database with the integration:** open the database, choose the **...** menu, **Connections**, and add your integration. Without this step Notion answers "not found".
-4. Copy the database id (the 32 characters in the database URL before `?v=`) into `NOTION_DATABASE_ID`, then restart the container.
-
-`GET /api/health` then reports `"notion": true` and the share sheet shows **Save to Notion**. Each save creates a page with the summary and a bookmark of the link. If `SYNC_TOKEN` or `ADMIN_TOKEN` is set, saving needs that token (the reader sends the sync token you entered in Settings). Saves are limited to one per second, and the request body to 64 KB.
-
 ### API endpoints
 
 | Method and path | Auth | What it does |
@@ -709,7 +692,6 @@ In the builder, **Save to server** asks for the admin token. The token stays in 
 | `GET /api/health` | none | Status, last and next collection time, and whether admin and sync protection are on. The reader uses this to detect the container. |
 | `GET /api/sync` | `SYNC_TOKEN` if set | Your synced state |
 | `PUT /api/sync` (or `POST`) | `SYNC_TOKEN` if set | Merges the state you send with what the server has, and returns the result |
-| `POST /api/notion` | `SYNC_TOKEN` or `ADMIN_TOKEN` if either is set | Saves `{ "item": { title, url, summary, tags, source } }` to the Notion database. Only available when `NOTION_TOKEN` and `NOTION_DATABASE_ID` are set. |
 | `POST /api/collect` | `ADMIN_TOKEN` | Starts a collection now |
 | `GET /api/config` | none | Returns `feeds.yaml` as text |
 | `PUT /api/config` | `ADMIN_TOKEN` | Validates and saves `feeds.yaml`. Send raw YAML, or JSON `{ "yaml": "…" }`. |

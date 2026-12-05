@@ -53,10 +53,6 @@ function integrationsBlock() {
       <label class="label" for="obs-folder">Folder</label>
       <div class="inline-form__row"><input class="input" id="obs-folder" type="text" autocomplete="off" spellcheck="false" value="${folder === null ? OBSIDIAN_DEFAULT_FOLDER : folder}" placeholder="${OBSIDIAN_DEFAULT_FOLDER}"><button class="btn" type="submit">Save</button></div>
     </form>
-  </div>
-  <div class="sync-card">
-    <h4 class="sync-card__h">${icon('i-notion', 'icon--sm')}Notion</h4>
-    <p class="sync-card__text">${syncMeta().containerInfo?.notion ? 'This server is connected to a Notion database. “Save to Notion” in the share sheet adds the story straight to it.' : 'Notion does not allow saving from a browser, so “Notion” in the share sheet copies the story as Markdown and opens a new page: paste it in. Running your own server can connect a database for one-tap saving.'}</p>
   </div>`;
 }
 

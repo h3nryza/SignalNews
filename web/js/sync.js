@@ -50,7 +50,7 @@ export async function detectContainer() {
     if (!res.ok) { saveMeta({ container: false }); return false; }
     const j = await res.json();
     const ok = !!(j && (j.mode === 'container' || j.ok));
-    saveMeta({ container: ok, containerInfo: { lastCollect: j.lastCollect || null, nextCollect: j.nextCollect || null, notion: j.notion === true } });
+    saveMeta({ container: ok, containerInfo: { lastCollect: j.lastCollect || null, nextCollect: j.nextCollect || null } });
     return ok;
   } catch {
     saveMeta({ container: false });

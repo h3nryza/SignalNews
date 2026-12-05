@@ -31,7 +31,6 @@ export const SHARE_TARGETS = [
   { id: 'email', label: 'Email', icon: 'i-mail', group: 'share' },
   { id: 'hackernews', label: 'Hacker News', icon: 'i-hn', group: 'share' },
   { id: 'medium', label: 'Medium', icon: 'i-medium', group: 'share' },
-  { id: 'notion', label: 'Notion', icon: 'i-notion', group: 'save' },
   { id: 'obsidian', label: 'Obsidian', icon: 'i-obsidian', group: 'save' },
   { id: 'copy', label: 'Copy link', icon: 'i-link', group: 'copy' },
   { id: 'markdown', label: 'Copy as Markdown', icon: 'i-markdown', group: 'copy' },
@@ -40,7 +39,6 @@ export const SHARE_TARGETS = [
 export const OBSIDIAN_VAULT_KEY = 'signaldesk:obsidian:vault';
 export const OBSIDIAN_FOLDER_KEY = 'signaldesk:obsidian:folder';
 export const OBSIDIAN_ASKED_KEY = 'signaldesk:obsidian:asked';
-export const NOTION_NEW_URL = 'https://www.notion.so/new';
 export const OBSIDIAN_DEFAULT_FOLDER = 'SignalNews';
 export const OBSIDIAN_MAX_URI = 6000;
 
@@ -67,7 +65,6 @@ export function shareUrl(target, { url, title, text } = {}, opts = {}) {
     }
     case 'hackernews': return `https://news.ycombinator.com/submitlink?u=${enc(u)}&t=${enc(t)}`;
     case 'medium': return 'https://medium.com/new-story'; // no share intent: caller copies title + link first
-    case 'notion': return NOTION_NEW_URL;                 // no share intent: caller copies Markdown first
     default: return null;
   }
 }

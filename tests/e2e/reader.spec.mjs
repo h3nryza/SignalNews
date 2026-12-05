@@ -168,7 +168,7 @@ test.describe('reader', () => {
     await page.locator('#reader-view [data-action="share"]:visible').first().click();
     const dlg = page.getByRole('dialog', { name: 'Share story' });
     for (const g of ['Share', 'Save to', 'Copy']) await expect(dlg.getByRole('heading', { name: g, exact: true })).toBeVisible();
-    await expect(dlg.getByRole('button', { name: /^Notion/ })).toBeVisible();
+    await expect(dlg.getByRole('button', { name: /^Notion/ })).toHaveCount(0);
     await expect(dlg.getByRole('button', { name: /^Obsidian/ })).toBeVisible();
     await dlg.getByRole('button', { name: /^Copy as Markdown/ }).click();
     await expect(page.locator('#toasts')).toContainText(/Markdown copied/);
@@ -186,18 +186,8 @@ test.describe('reader', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
   });
 
-  test('send to Notion copies Markdown and settings holds the Obsidian vault', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('settings holds the Obsidian vault', async ({ page }) => {
     await openReader(page);
-    await page.locator('.row__link').first().click();
-    await page.locator('#reader-view [data-action="share"]:visible').first().click();
-    const dlg = page.getByRole('dialog', { name: 'Share story' });
-    const popup = page.waitForEvent('popup').catch(() => null);
-    await dlg.getByRole('button', { name: /^Notion/ }).click();
-    await expect(page.locator('#toasts')).toContainText(/Paste into the new Notion page/);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^# /);
-    await popup;
-    await openReader(page); // back to the list: on phones the reader covers the settings button
     await settingsButton(page).click();
     const s = page.getByRole('dialog', { name: 'Settings' });
     await s.locator('#obs-vault').fill('Reading');

@@ -52,7 +52,7 @@ test('builders tolerate missing fields', () => {
   assert.doesNotThrow(() => shareUrl('x'));
 });
 
-import { toMarkdown, obsidianUrl, safeFileName, SHARE_GROUPS, NOTION_NEW_URL } from '../../../web/js/lib/share.js';
+import { toMarkdown, obsidianUrl, safeFileName, SHARE_GROUPS } from '../../../web/js/lib/share.js';
 
 const story = {
   title: 'Rand [firms] & bonds rally', url: 'https://example.com/a?b=1&c=2', summary: 'Short summary.\nSecond line.', published: '2026-12-03T10:00:00Z',
@@ -63,12 +63,11 @@ const mdCtx = { source: 'Example News', flagLabels: { corroborated: ['Corroborat
 test('share groups: Share, Save to, Copy', () => {
   assert.deepEqual(SHARE_GROUPS.map((g) => g.label), ['Share', 'Save to', 'Copy']);
   const by = (g) => SHARE_TARGETS.filter((t) => t.group === g).map((t) => t.id);
-  assert.deepEqual(by('save'), ['notion', 'obsidian']);
+  assert.deepEqual(by('save'), ['obsidian']);
   assert.deepEqual(by('copy'), ['copy', 'markdown']);
   assert.equal(by('share').length, 11);
   assert.equal(SHARE_TARGETS.every((t) => SHARE_GROUPS.some((g) => g.id === t.group) && t.icon.startsWith('i-')), true);
-  assert.equal(shareUrl('notion', story), NOTION_NEW_URL);
-  assert.equal(NOTION_NEW_URL, 'https://www.notion.so/new');
+  assert.equal(shareUrl('notion', story), null);
 });
 
 test('toMarkdown has title, link, source, date, summary, tags and trust line', () => {

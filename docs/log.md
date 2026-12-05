@@ -235,3 +235,13 @@ A new known-problems page lists every site that blocks automated readers, the Yo
 **DAGOBAH, 4 December 2026** - In light mode the sidebar, the builder and news top bars and the phone tab bar are now a quiet neutral grey with a hairline edge instead of bright yellow. The current view is marked with a soft blue tint, station blue is the only colour that acts, and fallback outlet initials share one muted slate instead of eight colours, so a busy list stays calm. Dark mode is unchanged. Every text pair still meets WCAG AA, with the lowest at 5.7:1. The README now explains where reading state and favourites are stored, on each device and in each sync option.
 
 > "Quieter, the desk is. Easier to read, it becomes."
+
+---
+
+### The container image moves to its own repository, and Notion leaves the share sheet
+
+**Agent:** Yoda · **Session:** `6a7d138c-dc40-42c3-9fe9-ccdd0cf1cf60` · **Date:** 2026-12-05 · **Area:** devops
+
+**DAGOBAH, 5 December 2026** - The Dockerfile, the Compose file, the example `.env` and the image pipeline now live in a separate repository, SignalNewsDocker, which builds, scans and publishes `ghcr.io/h3nryza/signalnews` for each SignalNews release. This repository keeps the reader, the collector, the self-hosting server, the GitHub Pages pipeline and the release tagging, so a change to the app no longer waits on an image build. Notion is no longer a share target: the share sheet's "Save to" group now offers Obsidian, the server has no `/api/notion` endpoint, and `NOTION_TOKEN` and `NOTION_DATABASE_ID` are no longer read. Copy as Markdown still works for pasting a story anywhere.
+
+> "Smaller, each part is. Easier to look after, they become."

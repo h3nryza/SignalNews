@@ -8,11 +8,9 @@ import {
 import { outletOf } from './data.js';
 import { store } from './store.js';
 import { FLAG_LABELS } from './parts.js';
-import { syncMeta, containerHeaders } from './sync.js';
 
 const store_get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const store_set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
-const notionDirect = () => syncMeta().container === true && syncMeta().containerInfo?.notion === true;
 const markdownOf = (it) => toMarkdown(it, { source: outletOf(it).name, flagLabels: FLAG_LABELS, tags: store.userTags(it.id) });
 
 const MASTODON_KEY = 'signaldesk:mastodon';
@@ -23,7 +21,6 @@ export function openShare(it) {
   const dlg = $('#dlg-share');
   const canNative = typeof navigator.share === 'function';
   const instance = store_get(MASTODON_KEY);
-  const direct = notionDirect();
   render(dlg, html`<div class="share">
     ${sheetHead('dlg-share-title', 'Share story')}
     <div class="sheet__body">
@@ -38,14 +35,13 @@ export function openShare(it) {
         <ul class="share__grid" role="list">
           ${SHARE_TARGETS.filter((t) => t.group === g.id).map((t) => html`<li><button class="share__target" type="button" data-share="${t.id}">
             <span class="share__icon">${icon(t.icon)}</span>
-            <span class="share__label">${t.id === 'notion' && direct ? 'Save to Notion' : t.label}</span>
+            <span class="share__label">${t.label}</span>
             ${t.id === 'mastodon' && instance ? html`<span class="share__hint">${instance}</span>` : ''}
             ${t.id === 'medium' ? html`<span class="share__hint">copies text</span>` : ''}
-            ${t.id === 'notion' ? html`<span class="share__hint">${direct ? 'your database' : 'copies Markdown'}</span>` : ''}
             ${t.id === 'obsidian' ? html`<span class="share__hint">${store_get(OBSIDIAN_VAULT_KEY) || 'copies Markdown'}</span>` : ''}
           </button></li>`)}
         </ul>
-        ${g.id === 'save' && canNative ? html`<p class="hint share__tip">On a phone, “Share with another app” also lists the Notion and Obsidian apps.</p>` : ''}
+        ${g.id === 'save' && canNative ? html`<p class="hint share__tip">On a phone, “Share with another app” also lists the Obsidian app.</p>` : ''}
       </section>`)}
       ${instance ? html`<button class="btn btn--ghost btn--sm share__reset" type="button" data-share="mastodon-reset">Change Mastodon server (${instance})</button>` : ''}
     </div>
@@ -63,29 +59,6 @@ function openWindow(url) {
   const a = document.createElement('a');
   a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
   document.body.append(a); a.click(); a.remove();
-}
-
-async function sendToNotion(dlg) {
-  if (notionDirect()) {
-    toast('Saving to Notion…', { timeout: 2000 });
-    try {
-      const res = await fetch('api/notion', {
-        method: 'POST', headers: containerHeaders(),
-        body: JSON.stringify({ item: { title: item.title, url: item.url, summary: item.summary || '', tags: [...(item.tags || []), ...store.userTags(item.id)], source: outletOf(item).name } }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok || !j.ok) throw new Error(j.error || `Notion save failed (HTTP ${res.status})`);
-      toast('Saved to Notion', j.url ? { action: 'Open', onAction: () => window.open(j.url, '_blank', 'noopener,noreferrer') } : undefined);
-      dlg.close();
-    } catch (err) {
-      toast(err.message || 'Could not save to Notion.', { tone: 'error', timeout: 9000 });
-    }
-    return;
-  }
-  const ok = await copyText(markdownOf(item));
-  openWindow(shareUrl('notion', { url: item.url, title: item.title }));
-  toast(ok ? 'Paste into the new Notion page (Ctrl/Cmd+V)' : 'Notion opened. Could not copy automatically: copy the story text and paste it in.', { timeout: 9000 });
-  dlg.close();
 }
 
 async function askObsidian() {
@@ -137,7 +110,6 @@ async function onClick(e) {
     if (ok) dlg.close();
     return;
   }
-  if (id === 'notion') { await sendToNotion(dlg); return; }
   if (id === 'obsidian') { await sendToObsidian(dlg); return; }
   if (id === 'medium') {
     const ok = await copyText(shareClipboardText(payload));
