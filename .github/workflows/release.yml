@@ -1,18 +1,13 @@
 name: Release
 
-# Conventional commits on main drive the version (see CONTRIBUTING.md). Tags pushed with GITHUB_TOKEN do
-# not trigger other workflows, so the image is built in this same workflow:
-#   release commit  -> X.Y.Z, X.Y, X, latest and sha-<short>, then verify, then the release notes get an image section
-#   any other push  -> edge and sha-<short> (main is always pullable; "latest" only ever means a release)
+# Conventional commits on main drive the version (see CONTRIBUTING.md). This workflow only tags and
+# writes the release notes. The container image is built, scanned and published by the separate
+# h3nryza/SignalNewsDocker repository, which picks up new release tags from here.
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
-      force_build:
-        description: Build and push the image for the latest release even if no new release was cut
-        type: boolean
-        default: false
       dry_run:
         description: Run semantic-release with --dry-run and print the next version. Nothing is tagged or pushed
         type: boolean
@@ -24,12 +19,6 @@ permissions:
 concurrency:
   group: release
   cancel-in-progress: false
-
-env:
-  REGISTRY: ghcr.io
-  # Trivy runs from the official image pinned by digest (0.77.0). The trivy-action and setup-trivy tags
-  # were hijacked in March 2026 (GHSA-69fq-xp46-6x23); a digest cannot be moved.
-  TRIVY_IMAGE: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 
 jobs:
   test:
@@ -87,291 +76,14 @@ jobs:
           echo "$msg"
           echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
 
-  container:
-    name: Scan and publish image
-    needs: release
-    # Every push to main builds (edge or release); a manual run builds only with force_build; dry runs never build.
-    if: >-
-      inputs.dry_run != true &&
-      (github.event_name == 'push' || needs.release.outputs.new_release_published == 'true' || inputs.force_build)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    outputs:
-      mode: ${{ steps.v.outputs.mode }}
-      version: ${{ steps.v.outputs.version }}
-      image: ${{ steps.v.outputs.image }}
-      digest: ${{ steps.push.outputs.digest }}
-      attestation_url: ${{ steps.attest.outputs.attestation-url }}
-      trivy_critical: ${{ steps.counts.outputs.critical }}
-      trivy_high: ${{ steps.counts.outputs.high }}
-      trivy_medium: ${{ steps.counts.outputs.medium }}
-      trivy_low: ${{ steps.counts.outputs.low }}
-    permissions:
-      contents: read
-      packages: write          # push to ghcr.io
-      security-events: write   # upload the Trivy SARIF
-      attestations: write      # build provenance attestation
-      id-token: write          # sign the attestation
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # mode=release: a new release was cut (or force_build rebuilds the latest tag). mode=edge: any other push to main.
-      - name: Resolve mode, version and image name
-        id: v
+      # Optional fast path: tell SignalNewsDocker a release exists so it builds straight away. Without the
+      # DOCKER_REPO_TOKEN secret (a fine-grained token with Contents: write on SignalNewsDocker) this is
+      # skipped and SignalNewsDocker's daily check picks the tag up instead.
+      - name: Notify SignalNewsDocker
+        if: steps.semantic.outputs.new_release_published == 'true' && inputs.dry_run != true
         env:
-          RELEASED: ${{ needs.release.outputs.new_release_version }}
-          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ secrets.DOCKER_REPO_TOKEN }}
+          VERSION: ${{ steps.semantic.outputs.new_release_version }}
         run: |
-          latest="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null | sed 's/^v//' || true)"
-          if [ -n "$RELEASED" ]; then
-            mode=release; version="$RELEASED"
-          elif [ "$EVENT" = "push" ]; then
-            mode=edge; version="${latest:-0.0.0}"
-          else
-            mode=release; version="$latest"
-          fi
-          [ -n "$version" ] || { echo "::error::No release version found"; exit 1; }
-          {
-            echo "mode=$mode"
-            echo "version=$version"
-            echo "image=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/signalnews"
-            echo "rebuild=$([ "$mode" = release ] && [ -z "$RELEASED" ] && echo true || echo false)"
-          } >> "$GITHUB_OUTPUT"
-          echo "Building a ${mode} image (last release: ${latest:-none})"
-
-      # force_build must rebuild the tagged source, not whatever main looks like now.
-      - name: Check out the release tag
-        if: steps.v.outputs.rebuild == 'true'
-        env:
-          TAG: v${{ steps.v.outputs.version }}
-        run: git checkout --detach "refs/tags/$TAG"
-
-      - id: rev
-        name: Resolve revision and build time
-        run: |
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      # Build once for scanning (amd64, loaded into the local daemon); the multi-arch push below reuses the cache.
-      - name: Build image for scanning
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64
-          load: true
-          push: false
-          tags: signalnews:scan
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Trivy image scan (SARIF for code scanning)
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
-            image --scanners vuln,secret --ignore-unfixed --severity CRITICAL,HIGH \
-            --ignorefile /work/.trivyignore --format sarif --output /work/trivy-image.sarif --exit-code 0 signalnews:scan
-
-      - name: Upload Trivy SARIF
-        if: always() && hashFiles('trivy-image.sarif') != ''
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: trivy-image.sarif
-          category: trivy-image
-
-      - name: Trivy image gate (fail on fixable CRITICAL or HIGH, or any secret)
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
-            image --scanners vuln,secret --ignore-unfixed --severity CRITICAL,HIGH \
-            --ignorefile /work/.trivyignore --exit-code 1 signalnews:scan
-
-      # Counts for the release notes: every fixable finding, all severities. The gate above is what blocks.
-      - name: Trivy summary (counts by severity)
-        id: counts
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
-            image --scanners vuln --ignore-unfixed --ignorefile /work/.trivyignore \
-            --format json --output /work/trivy-summary.json --exit-code 0 signalnews:scan
-          for sev in CRITICAL HIGH MEDIUM LOW; do
-            n="$(jq "[.Results[]?.Vulnerabilities[]? | select(.Severity == \"$sev\")] | length" trivy-summary.json)"
-            echo "${sev,,}=$n" >> "$GITHUB_OUTPUT"
-          done
-
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ steps.v.outputs.image }}
-          flavor: latest=false
-          tags: |
-            type=semver,pattern={{version}},value=v${{ steps.v.outputs.version }},enable=${{ steps.v.outputs.mode == 'release' }}
-            type=semver,pattern={{major}}.{{minor}},value=v${{ steps.v.outputs.version }},enable=${{ steps.v.outputs.mode == 'release' }}
-            type=semver,pattern={{major}},value=v${{ steps.v.outputs.version }},enable=${{ steps.v.outputs.mode == 'release' }}
-            type=raw,value=latest,enable=${{ steps.v.outputs.mode == 'release' }}
-            type=raw,value=edge,enable=${{ steps.v.outputs.mode == 'edge' }}
-            type=sha,prefix=sha-,format=short
-          labels: |
-            org.opencontainers.image.title=SignalNews
-            org.opencontainers.image.description=Read-only, YAML-configured news, video and podcast reader that runs as a container or on GitHub Pages
-            org.opencontainers.image.url=https://h3nryza.github.io/SignalNews/
-            org.opencontainers.image.documentation=https://github.com/h3nryza/SignalNews/blob/main/docs/getting-started.md
-            org.opencontainers.image.source=https://github.com/h3nryza/SignalNews
-            org.opencontainers.image.version=${{ steps.v.outputs.mode == 'release' && steps.v.outputs.version || 'edge' }}
-            org.opencontainers.image.revision=${{ steps.rev.outputs.sha }}
-            org.opencontainers.image.created=${{ steps.rev.outputs.created }}
-            org.opencontainers.image.licenses=MIT
-
-      - name: Build and push (amd64, arm64)
-        id: push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: mode=max
-          sbom: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Attest build provenance
-        id: attest
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ${{ steps.v.outputs.image }}
-          subject-digest: ${{ steps.push.outputs.digest }}
-          push-to-registry: true
-
-      - name: Summary
-        env:
-          IMAGE: ${{ steps.v.outputs.image }}
-          MODE: ${{ steps.v.outputs.mode }}
-          DIGEST: ${{ steps.push.outputs.digest }}
-          TAGS: ${{ steps.meta.outputs.tags }}
-        run: |
-          {
-            echo "### Image pushed (${MODE})"
-            echo
-            echo "Digest: \`${DIGEST}\`"
-            echo
-            echo '```'
-            echo "$TAGS"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  verify:
-    name: Verify published image
-    needs: container
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: read        # pull by digest
-      attestations: read    # gh attestation verify
-    env:
-      IMAGE: ${{ needs.container.outputs.image }}
-      DIGEST: ${{ needs.container.outputs.digest }}
-      MODE: ${{ needs.container.outputs.mode }}
-      VERSION: ${{ needs.container.outputs.version }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Pull by digest and check the labels
-        run: |
-          set -euo pipefail
-          [ -n "$DIGEST" ] || { echo "::error::The container job produced no digest"; exit 1; }
-          docker pull "${IMAGE}@${DIGEST}"
-          label() { docker inspect --format "{{ index .Config.Labels \"org.opencontainers.image.$1\" }}" "${IMAGE}@${DIGEST}"; }
-          for k in title description url documentation source version revision created licenses; do
-            v="$(label "$k")"
-            [ -n "$v" ] || { echo "::error::OCI label $k is missing"; exit 1; }
-            echo "$k = $v"
-          done
-          want="$VERSION"; [ "$MODE" = edge ] && want=edge
-          [ "$(label version)" = "$want" ] || { echo "::error::version label is $(label version), expected $want"; exit 1; }
-
-      - name: Smoke test (amd64)
-        run: |
-          set -euo pipefail
-          # --no-collect: no network needed, the build's "first collection pending" index is enough to prove the image serves.
-          docker run -d --name sn -p 8080:8080 "${IMAGE}@${DIGEST}" node server/index.mjs --no-collect
-          ok=false
-          for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/api/health -o health.json; then ok=true; break; fi
-            sleep 1
-          done
-          if [ "$ok" != true ]; then docker logs sn; echo "::error::/api/health never answered"; exit 1; fi
-          cat health.json; echo
-          jq -e '.ok == true and .mode == "container"' health.json
-          curl -fsS http://127.0.0.1:8080/ | grep -qi 'SignalNews'
-          curl -fsS http://127.0.0.1:8080/data/index.json | jq -e '.version == 1 and (.days | type == "array")'
-          docker rm -f sn
-
-      - name: Verify the attestation
-        run: gh attestation verify "oci://${IMAGE}@${DIGEST}" --owner "$GITHUB_REPOSITORY_OWNER"
-
-  notes:
-    name: Add image details to the release
-    needs: [container, verify]
-    if: needs.container.outputs.mode == 'release'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write   # edit the release body
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      IMAGE: ${{ needs.container.outputs.image }}
-      DIGEST: ${{ needs.container.outputs.digest }}
-      VERSION: ${{ needs.container.outputs.version }}
-      ATTESTATION: ${{ needs.container.outputs.attestation_url }}
-      CRITICAL: ${{ needs.container.outputs.trivy_critical }}
-      HIGH: ${{ needs.container.outputs.trivy_high }}
-      MEDIUM: ${{ needs.container.outputs.trivy_medium }}
-      LOW: ${{ needs.container.outputs.trivy_low }}
-    steps:
-      - name: Append the Container image section
-        run: |
-          set -euo pipefail
-          marker='<!-- container-image -->'
-          # Keep the generated notes, drop any section from an earlier run (force_build re-runs), then append a fresh one.
-          gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" --json body --jq .body | sed "/${marker}/,\$d" > notes.md
-          {
-            echo
-            echo "$marker"
-            echo "## Container image"
-            echo
-            echo "Pull exactly this release:"
-            echo
-            echo '```bash'
-            echo "docker pull ${IMAGE}:${VERSION}"
-            echo '```'
-            echo
-            echo "- Digest: \`${DIGEST}\`"
-            echo "- Platforms: linux/amd64, linux/arm64"
-            echo "- Tags: \`${VERSION}\`, \`${VERSION%.*}\`, \`${VERSION%%.*}\`, \`latest\`"
-            echo "- Trivy (fixable findings): ${CRITICAL} critical, ${HIGH} high, ${MEDIUM} medium, ${LOW} low. The release is blocked on any fixable critical or high."
-            echo "- Attestation: ${ATTESTATION}"
-            echo
-            echo "Check the provenance yourself:"
-            echo
-            echo '```bash'
-            echo "gh attestation verify oci://${IMAGE}@${DIGEST} --owner ${GITHUB_REPOSITORY_OWNER}"
-            echo '```'
-          } >> notes.md
-          gh release edit "v${VERSION}" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          if [ -z "$GH_TOKEN" ]; then echo "DOCKER_REPO_TOKEN not set; SignalNewsDocker will pick up v${VERSION} on its daily check."; exit 0; fi
+          gh api repos/h3nryza/SignalNewsDocker/dispatches -f event_type=signalnews-release -F "client_payload[ref]=v${VERSION}"

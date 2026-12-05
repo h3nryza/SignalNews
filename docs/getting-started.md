@@ -29,18 +29,18 @@ curl http://localhost:8080/api/health
 You should get one line of JSON like this one, taken from a container thirty seconds after start (yours will have real times once the first collection finishes):
 
 ```json
-{"ok":true,"mode":"container","lastCollect":null,"nextCollect":null,"collecting":false,"lastRun":null,"notion":false,"syncProtected":false,"adminEnabled":false,"uptimeSec":1}
+{"ok":true,"mode":"container","lastCollect":null,"nextCollect":null,"collecting":false,"lastRun":null,"syncProtected":false,"adminEnabled":false,"uptimeSec":1}
 ```
 
 `syncProtected` and `adminEnabled` are the two to watch. Both are `false` until you set tokens, which is the next step.
 
 ### Compose with a .env file
 
-I'd move to Compose as soon as you want tokens, because the settings live in a file instead of a long command. This downloads the compose file and the example settings, copies the example to `.env`, and starts the container.
+The Compose file and the example settings live in [SignalNewsDocker](https://github.com/h3nryza/SignalNewsDocker), the repository that builds the image. I'd move to Compose as soon as you want tokens, because the settings live in a file instead of a long command. This downloads the compose file and the example settings, copies the example to `.env`, and starts the container.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/docker-compose.yml
-curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNews/main/.env.example
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNewsDocker/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/h3nryza/SignalNewsDocker/main/.env.example
 cp .env.example .env
 docker compose up -d
 ```
@@ -80,17 +80,6 @@ Generate each token with `openssl rand -hex 32` and put it in `.env`, then run `
 - `SYNC_TOKEN` protects `GET` and `PUT /api/sync`, the endpoint that carries your read state, stars and tags between devices. Leave it empty and anyone who can reach the port can read and write your state, so set it before you expose the port beyond your own machine.
 
 To start syncing, open **Settings > Sync** in the reader on your server's address. It should say **Your SignalNews server: Detected**. Paste the `SYNC_TOKEN` and press **Save**. The [user guide](user-guide.md#sync) covers the other sync options (a private Gist, or an export file).
-
-### Notion
-
-If you want a **Save to Notion** button in the share sheet, create an internal integration at <https://www.notion.so/my-integrations>, share your target database with it, and set both values in `.env`:
-
-```bash
-NOTION_TOKEN=secret_xxx
-NOTION_DATABASE_ID=0123456789abcdef0123456789abcdef
-```
-
-After `docker compose up -d`, `/api/health` shows `"notion":true`.
 
 ### Pin a version
 
@@ -132,7 +121,7 @@ docker run -d --name signalnews -p 8080:8080 \
   ghcr.io/h3nryza/signalnews:latest
 ```
 
-If you build the image yourself behind the same proxy, `apk upgrade` in the Dockerfile will fail for the same reason. Pull the published image instead.
+If you build the image yourself (from SignalNewsDocker) behind the same proxy, `apk upgrade` in the Dockerfile will fail for the same reason. Pull the published image instead.
 
 ### Back up your data
 
@@ -215,7 +204,7 @@ The other scripts you'll use:
 | `npm run collect` | Collects the real sources in `feeds.yaml` into `data/` (needs a network) |
 | `npm run validate` | Checks `feeds.yaml` and prints errors with line numbers |
 | `npm run build` | Assembles `dist/` from `web/`, `data/` and `feeds.yaml` |
-| `npm run serve` | Runs the container server against `dist/` and `data/` |
+| `npm run serve` | Runs the self-hosting server against `dist/` and `data/` |
 
 ### Test it
 
@@ -233,14 +222,14 @@ CI runs both on every pull request.
 
 Releases are automatic and they read your commit messages, so the wording matters. Write the pull request title as `type: summary` (we squash-merge, so the title becomes the commit, and CI checks it).
 
-| Prefix | Release | Image tags after the next merge |
-|---|---|---|
-| `fix:`, `perf:` | patch, 1.2.2 to 1.2.3 | `1.2.3`, `1.2`, `1`, `latest` |
-| `feat:` | minor, 1.2.2 to 1.3.0 | `1.3.0`, `1.3`, `1`, `latest` |
-| `feat!:` or a `BREAKING CHANGE:` footer | major, 1.2.2 to 2.0.0 | `2.0.0`, `2.0`, `2`, `latest` |
-| `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`, `build:` | none | `edge` only |
+| Prefix | Release |
+|---|---|
+| `fix:`, `perf:` | patch, 1.2.2 to 1.2.3 |
+| `feat:` | minor, 1.2.2 to 1.3.0 |
+| `feat!:` or a `BREAKING CHANGE:` footer | major, 1.2.2 to 2.0.0 |
+| `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`, `build:` | none |
 
-Every push to `main` builds an image either way. A release gets the version tags and `latest`. Everything else gets `edge` and `sha-<commit>`. Each build is scanned with Trivy first, and a fixable critical or high vulnerability stops it. After the push, a verification job pulls the image by digest, starts it, checks `/api/health`, `/` and `/data/index.json`, and verifies the build attestation. [CONTRIBUTING.md](../CONTRIBUTING.md) has the full rules.
+A release tags `vX.Y.Z` and writes the release notes. The container image for that tag is built, scanned and published by [SignalNewsDocker](https://github.com/h3nryza/SignalNewsDocker). [CONTRIBUTING.md](../CONTRIBUTING.md) has the full rules.
 
 To see the version a push would produce without releasing anything, open **Actions > Release > Run workflow** and tick `dry_run`.
 
@@ -256,12 +245,7 @@ DO_NOT_TRACK=1 .claude/skills/impeccable/scripts/impeccable detect \
 
 ### Build the image yourself
 
-This builds from your checkout. It needs network access to Alpine's package mirrors, so on a corporate TLS proxy it will fail at `apk upgrade`.
-
-```bash
-docker build -t signalnews:dev .
-docker run --rm -p 8080:8080 signalnews:dev
-```
+The Dockerfile lives in [SignalNewsDocker](https://github.com/h3nryza/SignalNewsDocker). Clone it next to this checkout and follow its README to build an image from your local code. It needs network access to Alpine's package mirrors, so on a corporate TLS proxy it will fail at `apk upgrade`.
 
 ## Where next
 

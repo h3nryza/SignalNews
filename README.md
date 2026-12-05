@@ -3,7 +3,6 @@
 [![Release](https://img.shields.io/github/v/release/h3nryza/signalnews)](https://github.com/h3nryza/SignalNews/releases)
 [![Release workflow](https://img.shields.io/github/actions/workflow/status/h3nryza/signalnews/release.yml?label=release)](https://github.com/h3nryza/SignalNews/actions/workflows/release.yml)
 [![Security workflow](https://img.shields.io/github/actions/workflow/status/h3nryza/signalnews/security.yml?label=security)](https://github.com/h3nryza/SignalNews/actions/workflows/security.yml)
-[![Image size](https://ghcr-badge.egpl.dev/h3nryza/signalnews/size?tag=latest&label=image%20size)](https://github.com/h3nryza/SignalNews/pkgs/container/signalnews)
 [![Licence](https://img.shields.io/github/license/h3nryza/signalnews)](LICENSE)
 
 SignalNews is a read-only news desk that you configure in one YAML file. It follows the sites, channels and podcasts you choose, collects them once a day, and gives you a reader that shows which stories several outlets are running and how far to trust them. You can run it as a container or publish it free on GitHub Pages.
@@ -22,7 +21,7 @@ docker run -d --name signalnews -p 8080:8080 \
   ghcr.io/h3nryza/signalnews:latest
 ```
 
-The [Getting Started guide](docs/getting-started.md) covers Compose, tokens, upgrading and backups. It also covers [your own site on GitHub Pages](docs/getting-started.md#your-own-site-on-github-pages) and [working on the code](docs/getting-started.md#hack-on-it-locally).
+The image is built and published from a separate repository, [SignalNewsDocker](https://github.com/h3nryza/SignalNewsDocker), which holds the Dockerfile, the Compose file and the image pipeline. The [Getting Started guide](docs/getting-started.md) covers Compose, tokens, upgrading and backups. It also covers [your own site on GitHub Pages](docs/getting-started.md#your-own-site-on-github-pages) and [working on the code](docs/getting-started.md#hack-on-it-locally).
 
 ## What it does
 
@@ -44,7 +43,7 @@ YouTube videos play in a player that only loads when you tap it, with a searchab
 
 ### Sharing
 
-Share to X, Bluesky, Mastodon, LinkedIn, Facebook, Reddit, Hacker News, WhatsApp, Telegram, email or Medium, or copy the link. If you run the container with a Notion token, **Save to Notion** adds the story to your database. There's also a copy format for Obsidian notes.
+Share to X, Bluesky, Mastodon, LinkedIn, Facebook, Reddit, Hacker News, WhatsApp, Telegram, email or Medium, or copy the link. Save a story to Obsidian, or copy it as Markdown.
 
 ### The builder
 
@@ -76,26 +75,20 @@ SignalNews has no accounts and no ads. Analytics are optional and off until you 
 
 ## How releases work
 
-Releases are automatic. You write a conventional commit, [semantic-release](https://semantic-release.gitbook.io) picks the next version, and the pipeline builds, scans, pushes and checks the image. You never tag by hand.
+Releases are automatic. You write a conventional commit, [semantic-release](https://semantic-release.gitbook.io) picks the next version, tags it and writes the release notes. You never tag by hand. The container image for each release is built in [SignalNewsDocker](https://github.com/h3nryza/SignalNewsDocker), which picks up new release tags from this repository.
 
-| Commit type | Version | Image tags |
-|---|---|---|
-| `fix:`, `perf:` (including Dependabot base-image bumps) | patch, 1.2.2 to 1.2.3 | `1.2.3`, `1.2`, `1`, `latest`, `sha-<commit>` |
-| `feat:` | minor, 1.2.2 to 1.3.0 | `1.3.0`, `1.3`, `1`, `latest`, `sha-<commit>` |
-| `feat!:` or a `BREAKING CHANGE:` footer | major, 1.2.2 to 2.0.0 | `2.0.0`, `2.0`, `2`, `latest`, `sha-<commit>` |
-| `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`, `build:` | none | `edge`, `sha-<commit>` |
+| Commit type | Version |
+|---|---|
+| `fix:`, `perf:` | patch, 1.2.2 to 1.2.3 |
+| `feat:` | minor, 1.2.2 to 1.3.0 |
+| `feat!:` or a `BREAKING CHANGE:` footer | major, 1.2.2 to 2.0.0 |
+| `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`, `build:` | none |
 
-Every push to `main` builds an image, so `main` is always pullable as `:edge`. `latest` only ever points at a release. Each image is scanned by Trivy before it's pushed, then pulled back by digest and smoke-tested, and its build attestation is verified. The release notes get a **Container image** section with the pull command, digest, platforms and scan counts. Check any image yourself:
-
-```bash
-gh attestation verify oci://ghcr.io/h3nryza/signalnews:latest --owner h3nryza
-```
-
-I'd pin `:1.2` in production. See [Getting Started](docs/getting-started.md#pin-a-version) for the tags.
+Image tags (`1.2.3`, `1.2`, `1`, `latest`, `edge`), scanning and attestation are documented in SignalNewsDocker. I'd pin `:1.2` in production. See [Getting Started](docs/getting-started.md#pin-a-version) for the tags.
 
 ## Security
 
-Two independent scanners, Gitleaks and TruffleHog, read the full git history for secrets on every push, pull request and week. Trivy scans the source, dependencies and Dockerfile, and scans the image before every release. CodeQL, Dependabot, secret scanning and push protection are on. Every third-party GitHub Action is pinned to a commit SHA, and Trivy itself runs from an image pinned by digest, because its action tags were hijacked in March 2026. Images carry provenance, an SBOM and a signed attestation. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+Two independent scanners, Gitleaks and TruffleHog, read the full git history for secrets on every push, pull request and week. Trivy scans the source, dependencies and config. CodeQL, Dependabot, secret scanning and push protection are on. Every third-party GitHub Action is pinned to a commit SHA, and Trivy itself runs from an image pinned by digest, because its action tags were hijacked in March 2026. The container image is scanned, attested and published from SignalNewsDocker. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
 ## Architecture
 

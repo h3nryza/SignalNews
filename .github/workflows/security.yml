@@ -1,8 +1,8 @@
 name: Security
 
 # Secret scanning with two independent tools (Gitleaks, TruffleHog) over the full git history, plus a
-# Trivy scan of the source tree, dependencies, Dockerfile and config. On pull requests the image is
-# built and scanned too. The release image is scanned in release.yml.
+# Trivy scan of the source tree, dependencies and config. The container image is built and scanned in
+# the separate h3nryza/SignalNewsDocker repository.
 on:
   push:
   pull_request:
@@ -70,7 +70,7 @@ jobs:
             git file:///repo --results=verified,unknown --fail --no-update
 
   trivy-fs:
-    name: Trivy (source, dependencies, Dockerfile)
+    name: Trivy (source, dependencies, config)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -99,32 +99,3 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
             fs --scanners vuln,secret,misconfig --ignore-unfixed --severity CRITICAL,HIGH \
             --ignorefile /work/.trivyignore --exit-code 1 /work
-
-  image:
-    name: Trivy (container image, pull requests)
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Build image (no push)
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64
-          load: true
-          push: false
-          tags: signalnews:pr
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Trivy image gate
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
-            image --scanners vuln,secret --ignore-unfixed --severity CRITICAL,HIGH \
-            --ignorefile /work/.trivyignore --exit-code 1 signalnews:pr
